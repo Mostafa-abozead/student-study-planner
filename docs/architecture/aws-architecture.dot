@@ -1,0 +1,61 @@
+digraph StudyPlannerAWS {
+  graph [rankdir=LR, bgcolor="white", pad="0.18", nodesep="0.30", ranksep="0.48",
+         splines=polyline, compound=true, fontname="Arial", fontsize=20,
+         label="STUDENT STUDY PLANNER | PROPOSED AWS ARCHITECTURE",
+         labelloc=t, labeljust=c];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=15,
+        color="#64748B", fillcolor="#F8FAFC", fontcolor="#172033",
+        margin="0.14,0.10", penwidth=1.25];
+  edge [fontname="Arial", fontsize=12, color="#486581", fontcolor="#334155",
+        penwidth=1.35, arrowsize=0.75];
+
+  browser [label="Student / Browser", fillcolor="#EAF2FF", color="#4F79B8"];
+  subgraph cluster_vpc {
+    label="CUSTOM VPC | 10.0.0.0/16";
+    color="#6E8FB5"; penwidth=1.7; style="rounded"; margin=16;
+    igw [label="Internet Gateway", fillcolor="#EAF2FF", color="#4F79B8"];
+
+    subgraph cluster_public {
+      label="PUBLIC SUBNET | 10.0.1.0/24\nRoute table: local + 0.0.0.0/0 → Internet Gateway";
+      color="#8DB4D8"; penwidth=1.35; style="rounded,filled"; fillcolor="#F3F8FE"; margin=14;
+
+      subgraph cluster_ec2 {
+        label="LINUX EC2 | PUBLIC SUBNET | SAME AVAILABILITY ZONE";
+        color="#7B94AE"; penwidth=1.35; style="rounded,dashed"; fillcolor="#FFFFFF"; margin=12;
+
+        subgraph cluster_compose {
+          label="Docker Compose";
+          color="#9CA3AF"; penwidth=1.2; style="rounded"; fillcolor="#FFFFFF"; margin=10;
+          app [label="Flask\nTasks and study files", fillcolor="#E7F7F5", color="#3B8B83"];
+          db [label="PostgreSQL\nTask data + attachment metadata\n5432 internal only", fillcolor="#F1EDFA", color="#8067A8"];
+          app -> db [label="db:5432", color="#397E78", fontcolor="#28645F"];
+        }
+        sg [label="EC2 Security Group\nTCP 80 application\nTCP 22 approved CIDR\nNo TCP 5432 inbound rule",
+            fillcolor="#F8FAFC", color="#64748B"];
+        iam [label="IAM Instance Profile\nAWS Academy LabRole if permitted\nNo embedded access keys",
+             fillcolor="#FFF4E5", color="#C58A36"];
+      }
+    }
+
+    subgraph cluster_private {
+      label="PRIVATE SUBNET | 10.0.2.0/24\nRoute table: local only";
+      color="#A6A6A6"; penwidth=1.25; style="rounded,dashed,filled"; fillcolor="#FAFAFA"; margin=12;
+      private_note [label="No Internet Gateway route\nNo NAT Gateway\nNo baseline workload", fillcolor="#FFFFFF",
+                    color="#9CA3AF", fontcolor="#475569"];
+    }
+  }
+
+  s3 [label="Private S3 Bucket\nStudy document objects\nBlock Public Access ON\nVersioning ON",
+      fillcolor="#FFF4E5", color="#C58A36"];
+  ebs [label="Separate EBS gp3 Volume\nAttached to EC2 in same AZ\nPostgreSQL persistent data",
+       fillcolor="#F0FDF4", color="#4F946B"];
+
+  browser -> igw [label="HTTP 80"];
+  igw -> app [label="public route to EC2"];
+  app -> s3 [label="HTTPS / role access", color="#C58A36", fontcolor="#8A5A1E"];
+  iam -> s3 [label="authorizes access", style=dashed, color="#C58A36", fontcolor="#8A5A1E"];
+  db -> ebs [label="persistent data via host mount", color="#4F946B", fontcolor="#356B4C"];
+
+  {rank=same; browser;}
+  {rank=same; s3; iam; ebs;}
+}

@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments and local configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.aws/
+
+# Local data, databases, and uploads
+instance/
+data/
+uploads/
+runtime/
+*.sqlite3
+*.db
+
+# Credentials and private keys
+credentials/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+.tmp/
+tmp/
