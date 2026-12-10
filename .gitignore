@@ -4,9 +4,13 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+*.egg-info/
+build/
+dist/
 
 # Virtual environments and local configuration
 .venv/
@@ -23,6 +27,7 @@ data/
 uploads/
 runtime/
 *.sqlite3
+*.sqlite3-journal
 *.db
 
 # Credentials and private keys
@@ -32,6 +37,9 @@ secrets/
 *.key
 *.p12
 *.pfx
+*.ppk
+*.jks
+*.keystore
 *.secret
 
 # Editors / OS
@@ -42,5 +50,8 @@ Thumbs.db
 
 # Logs and temporary files
 *.log
+!docs/evidence/**/*.log
+*.bak
+*~
 .tmp/
 tmp/

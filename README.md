@@ -1,6 +1,10 @@
 # Student Study Planner
 
-Student Study Planner is a proposed lightweight web application for university students to organize academic tasks and related study documents.
+A proposed lightweight web application for university students to organize academic tasks and related study documents.
+
+## Status
+
+**Planning / Milestone A.** The repository currently contains the official course specification, the Milestone A proposal, and the proposed AWS architecture. Application code, tests, containers, and AWS resources have not been created. The proposal and architecture are proposed designs; they are not claims of instructor approval or deployment.
 
 ## Planned MVP
 
@@ -12,10 +16,6 @@ Student Study Planner is a proposed lightweight web application for university s
 
 Python, Flask, server-rendered Jinja2 templates, PostgreSQL, Docker, Docker Compose, and AWS EC2, VPC, Security Groups, IAM, EBS, S3, and CLI.
 
-## Project status
-
-**Planning / Milestone A.** The application implementation and AWS deployment are not complete. The proposal describes a planned architecture; it is not evidence of deployed resources.
-
 ## Repository
 
 ```text
@@ -23,13 +23,10 @@ Python, Flask, server-rendered Jinja2 templates, PostgreSQL, Docker, Docker Comp
 ├── AGENTS.md
 ├── README.md
 ├── .gitignore
-├── .github/
-│   └── copilot-instructions.md
 └── docs/
     ├── project-specification.pdf
     ├── proposal/
     │   ├── proposal.md
-    │   ├── proposal.docx
     │   └── proposal.pdf
     └── architecture/
         ├── aws-architecture.dot
@@ -39,10 +36,11 @@ Python, Flask, server-rendered Jinja2 templates, PostgreSQL, Docker, Docker Comp
 ## Project documents
 
 - [Official course project specification](docs/project-specification.pdf)
-- [Milestone A proposal (Markdown)](docs/proposal/proposal.md)
-- [Milestone A proposal (DOCX)](docs/proposal/proposal.docx)
-- [Milestone A proposal (PDF)](docs/proposal/proposal.pdf)
-- [AWS architecture diagram (PNG)](docs/architecture/aws-architecture.png)
-- [Editable architecture source (DOT)](docs/architecture/aws-architecture.dot)
+- [Milestone A proposal — editable source](docs/proposal/proposal.md)
+- [Milestone A proposal — final two-page PDF](docs/proposal/proposal.pdf)
+- [Proposed AWS architecture — PNG](docs/architecture/aws-architecture.png)
+- [Proposed AWS architecture — editable DOT source](docs/architecture/aws-architecture.dot)
 
-The proposal and architecture are proposed Milestone A deliverables. Implementation, tests, containers, and AWS deployment have not started.
+`proposal.md` is the editable proposal source; `proposal.pdf` is its final two-page rendering. The architecture diagram is proposed, not deployed.
+
+Milestones B and C will add the Flask application, Docker and Compose files, tests, AWS evidence, and the final report when that work begins. No empty placeholders are kept for future work.
