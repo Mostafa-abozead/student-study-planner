@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found &middot; Student Study Planner{% endblock %}
+
+{% block content %}
+  <div class="empty-state">
+    <p class="eyebrow">404</p>
+    <h1>Page not found</h1>
+    <p>The page or task you requested does not exist.</p>
+    <a class="button" href="{{ url_for('tasks.list_tasks') }}">Back to tasks</a>
+  </div>
+{% endblock %}

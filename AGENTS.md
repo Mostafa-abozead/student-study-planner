@@ -3,7 +3,7 @@
 ## Source of truth and status
 - The official course requirements are in `docs/project-specification.pdf`. Read them before changing the project scope, proposal, or architecture.
 - The current Milestone A artifacts are `docs/proposal/proposal.md` with its final `proposal.pdf`, and `docs/architecture/aws-architecture.dot` with its rendered PNG.
-- The project is in planning / Milestone A. Application code, tests, containers, and AWS deployment do not exist yet. Do not claim they do.
+- The project has completed the Milestone B1 application foundation: Flask application, SQLAlchemy task model, task creation/list/filter/update pages, server-side validation, health endpoint, and focused tests. Docker/Compose (B2), study-document uploads, and AWS deployment do not exist yet. Do not claim they do. PostgreSQL is the intended application database; do not claim PostgreSQL integration has been verified unless it was actually run.
 - The proposal and architecture are proposed designs. Do not claim instructor approval or deployed resources unless verified.
 
 ## MVP scope

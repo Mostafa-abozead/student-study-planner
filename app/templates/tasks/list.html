@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks &middot; Student Study Planner{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Tasks</h1>
+      <p class="muted">
+        {{ tasks|length }} task{{ "" if tasks|length == 1 else "s" }} shown
+      </p>
+    </div>
+    <a class="button" href="{{ url_for('tasks.new_task') }}">New task</a>
+  </div>
+
+  <form class="filters" method="get" action="{{ url_for('tasks.list_tasks') }}">
+    <label>
+      Course
+      <select name="course">
+        <option value="">All courses</option>
+        {% for course in courses %}
+          <option value="{{ course }}" {% if filters.course == course %}selected{% endif %}>{{ course }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      Status
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for status in ["To Do", "In Progress", "Completed"] %}
+          <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      Priority
+      <select name="priority">
+        <option value="">All priorities</option>
+        {% for priority in ["Low", "Medium", "High"] %}
+          <option value="{{ priority }}" {% if filters.priority == priority %}selected{% endif %}>{{ priority }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <div class="filter-actions">
+      <button type="submit">Filter</button>
+      <a class="button secondary" href="{{ url_for('tasks.list_tasks') }}">Clear</a>
+    </div>
+  </form>
+
+  {% if tasks %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Task</th>
+            <th scope="col">Course</th>
+            <th scope="col">Due date</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+            <tr>
+              <td><a href="{{ url_for('tasks.task_detail', task_id=task.id) }}">{{ task.title }}</a></td>
+              <td>{{ task.course }}</td>
+              <td>{{ task.due_date.isoformat() }}</td>
+              <td><span class="badge priority-{{ task.priority|lower }}">{{ task.priority }}</span></td>
+              <td><span class="badge status-{{ task.status|lower|replace(' ', '-') }}">{{ task.status }}</span></td>
+              <td class="actions"><a href="{{ url_for('tasks.edit_task', task_id=task.id) }}">Edit</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h2>No tasks found</h2>
+      {% if filters.course or filters.status or filters.priority %}
+        <p>No tasks match these filters. <a href="{{ url_for('tasks.list_tasks') }}">Clear the filters</a> or create a new task.</p>
+      {% else %}
+        <p>Create your first task to start planning your coursework.</p>
+        <a class="button" href="{{ url_for('tasks.new_task') }}">Create a task</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

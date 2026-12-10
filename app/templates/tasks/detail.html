@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} &middot; Student Study Planner{% endblock %}
+
+{% block content %}
+  <p class="breadcrumb"><a href="{{ url_for('tasks.list_tasks') }}">&larr; All tasks</a></p>
+
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">{{ task.course }}</p>
+      <h1>{{ task.title }}</h1>
+      <p>
+        <span class="badge status-{{ task.status|lower|replace(' ', '-') }}">{{ task.status }}</span>
+        <span class="badge priority-{{ task.priority|lower }}">{{ task.priority }} priority</span>
+      </p>
+    </div>
+    <a class="button" href="{{ url_for('tasks.edit_task', task_id=task.id) }}">Edit task</a>
+  </div>
+
+  {% if status_error %}
+    <div class="alert" role="alert">{{ status_error }}</div>
+  {% endif %}
+
+  <div class="detail-grid">
+    <section class="card">
+      <h2>Details</h2>
+      <dl>
+        <dt>Course</dt>
+        <dd>{{ task.course }}</dd>
+        <dt>Due date</dt>
+        <dd>{{ task.due_date.isoformat() }}</dd>
+        <dt>Priority</dt>
+        <dd>{{ task.priority }}</dd>
+        <dt>Status</dt>
+        <dd>{{ task.status }}</dd>
+        <dt>Description</dt>
+        <dd>
+          {% if task.description %}
+            <span class="pre-line">{{ task.description }}</span>
+          {% else %}
+            <span class="muted">No description provided.</span>
+          {% endif %}
+        </dd>
+        <dt>Created</dt>
+        <dd>{{ task.created_at.strftime("%Y-%m-%d %H:%M") }}</dd>
+        <dt>Last updated</dt>
+        <dd>{{ task.updated_at.strftime("%Y-%m-%d %H:%M") }}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Update status</h2>
+      <p class="muted">Move this task through your workflow without editing the other fields.</p>
+      <form class="status-form" method="post" action="{{ url_for('tasks.update_status', task_id=task.id) }}">
+        <label for="status">Status</label>
+        <select id="status" name="status" required>
+          {% for status in ["To Do", "In Progress", "Completed"] %}
+            <option value="{{ status }}" {% if task.status == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Update status</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

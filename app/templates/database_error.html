@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Database unavailable &middot; Student Study Planner{% endblock %}
+
+{% block content %}
+  <div class="empty-state">
+    <p class="eyebrow">Database error</p>
+    <h1>Could not complete the request</h1>
+    <p>The application could not save your changes because the database is unavailable. Please try again.</p>
+    <a class="button" href="{{ url_for('tasks.list_tasks') }}">Back to tasks</a>
+  </div>
+{% endblock %}
