@@ -1,0 +1,37 @@
+$ curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:5000/tasks/3
+HTTP 404
+
+$ docker compose exec -T db sh -c 'psql -XAt -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM tasks WHERE id IN (3,4);"'
+0
+
+Pre-existing task id 1 remains (row count): 1
+
+$ docker compose logs --no-color --tail=40 web db | redact credentials
+web-1  | Created database tables.
+web-1  | [2026-12-12 14:09:09 +0000] [1] [INFO] Starting gunicorn 23.0.0
+web-1  | [2026-12-12 14:09:09 +0000] [1] [INFO] Listening at: http://0.0.0.0:8000 (1)
+web-1  | [2026-12-12 14:09:09 +0000] [1] [INFO] Using worker: sync
+web-1  | [2026-12-12 14:09:09 +0000] [8] [INFO] Booting worker with pid: 8
+web-1  | [2026-12-12 14:09:10 +0000] [9] [INFO] Booting worker with pid: 9
+web-1  | 127.0.0.1 - - [12/Dec/2026:14:09:12 +0000] "GET /health HTTP/1.1" 200 39 "-" "Python-urllib/3.12"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:14 +0000] "GET /health HTTP/1.1" 200 39 "-" "curl/8.5.0"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:23 +0000] "GET /tasks/3 HTTP/1.1" 200 3249 "-" "curl/8.5.0"
+web-1  | 127.0.0.1 - - [12/Dec/2026:14:09:23 +0000] "GET /health HTTP/1.1" 200 39 "-" "Python-urllib/3.12"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:27 +0000] "GET /tasks/3 HTTP/1.1" 200 3249 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:27 +0000] "GET /static/style.css HTTP/1.1" 200 0 "http://127.0.0.1:5000/tasks/3" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:31 +0000] "GET /tasks/3/delete HTTP/1.1" 200 1921 "-" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.149.0 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:31 +0000] "GET /static/style.css HTTP/1.1" 304 0 "http://127.0.0.1:5000/tasks/3/delete" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.149.0 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:31 +0000] "POST /tasks/3/delete HTTP/1.1" 302 199 "http://127.0.0.1:5000/tasks/3/delete" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.149.0 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36"
+db-1   |
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:31 +0000] "GET /tasks HTTP/1.1" 200 5060 "http://127.0.0.1:5000/tasks/3/delete" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.149.0 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:31 +0000] "GET /static/style.css HTTP/1.1" 304 0 "http://127.0.0.1:5000/tasks" "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.149.0 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36"
+web-1  | 127.0.0.1 - - [12/Dec/2026:14:09:34 +0000] "GET /health HTTP/1.1" 200 39 "-" "Python-urllib/3.12"
+web-1  | 172.18.0.1 - - [12/Dec/2026:14:09:37 +0000] "GET /tasks/3 HTTP/1.1" 404 1374 "-" "curl/8.5.0"
+db-1   | PostgreSQL Database directory appears to contain a database; Skipping initialization
+db-1   |
+db-1   | 2026-12-12 14:06:24.319 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+db-1   | 2026-12-12 14:06:24.319 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+db-1   | 2026-12-12 14:06:24.319 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+db-1   | 2026-12-12 14:06:24.330 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+db-1   | 2026-12-12 14:06:24.343 UTC [30] LOG:  database system was shut down at 2026-12-12 14:02:35 UTC
+db-1   | 2026-12-12 14:06:24.356 UTC [1] LOG:  database system is ready to accept connections

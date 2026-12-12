@@ -1,0 +1,31 @@
+# EC2-only override for the Student Study Planner.
+#
+# Use it together with the base file, in this order:
+#   docker compose -f compose.yaml -f compose.ec2.yaml up -d
+#
+# It replaces the named volume with a bind mount on the separately mounted EBS
+# data volume. Compose merges `volumes` by container mount path, so the entry
+# below supersedes `postgres_data:/var/lib/postgresql/data` on EC2 only; the
+# base file and local development behaviour are unchanged.
+#
+# EBS_DATA_DIR must be set to the existing host directory on the mounted EBS
+# volume. Compose refuses to start when it is unset, so a missing mount can
+# never silently fall back to a path on the instance's root volume.
+#
+# The web service is published on host port 80 so the site is reachable over
+# plain HTTP. `!override` replaces the base `${WEB_BIND_ADDRESS}:${WEB_PORT}`
+# mapping instead of adding a second one, so WEB_PORT/WEB_BIND_ADDRESS keep
+# their local-only meaning. PostgreSQL stays unpublished; the app reaches it
+# over the internal Compose network as db:5432. Gunicorn already listens on
+# 0.0.0.0:8000 inside the container (see the base command and Dockerfile).
+services:
+  db:
+    volumes:
+      - ${EBS_DATA_DIR:?Set EBS_DATA_DIR to the mounted EBS data directory}:/var/lib/postgresql/data
+
+  web:
+    ports: !override
+      - target: 8000
+        published: "80"
+        host_ip: 0.0.0.0
+        protocol: tcp

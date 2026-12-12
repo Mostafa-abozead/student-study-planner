@@ -1,0 +1,5 @@
+$ curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:5000/tasks/4
+HTTP 404
+
+$ docker compose exec -T db sh -c 'psql -XAt -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM tasks WHERE id=4;"'
+0

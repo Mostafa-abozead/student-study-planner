@@ -1,0 +1,11 @@
+$ curl -sS -w "\nHTTP %{http_code}\n" http://127.0.0.1:5000/tasks/3 | assert edited fields
+title: PASS
+course: PASS
+description: PASS
+due_date: PASS
+priority: PASS
+status: PASS
+HTTP 200
+
+$ docker compose exec -T db sh -c 'psql -XAt -F "|" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id,title,course,description,due_date,priority,status FROM tasks WHERE id=3;"'
+3|B3.1 PostgreSQL verification eaadc011afdf - UPDATED|B31VERIFY-eaadc011afdf|B3.1 updated through the Compose web form eaadc011afdf|2027-02-01|Low|In Progress

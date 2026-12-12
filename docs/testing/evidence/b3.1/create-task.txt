@@ -1,0 +1,4 @@
+$ curl -sS -D - -o /dev/null -w "\nHTTP %{http_code}\n" -X POST http://127.0.0.1:5000/tasks --data-urlencode "title=B3.1 PostgreSQL verification eaadc011afdf" --data-urlencode course=CSE363 --data-urlencode "description=B3.1 integration test eaadc011afdf" --data-urlencode due_date=2027-01-15 --data-urlencode priority=High --data-urlencode "status=To Do"
+HTTP/1.1 302 FOUND
+Location: /tasks/3
+HTTP 302

@@ -1,0 +1,16 @@
+$ docker compose up -d --force-recreate web
+
+web container changed: PASS (4aa5ebbd5510 -> 8762fd38cfff)
+db container preserved: PASS (4a345778de59)
+
+$ docker compose ps --format "table {{.Service}}\t{{.State}}\t{{.Health}}\t{{.Ports}}"
+SERVICE   STATE     <no value>   PORTS
+db        running   healthy      5432/tcp
+web       running   healthy      127.0.0.1:5000->8000/tcp
+
+web health after recreate: healthy
+
+$ curl -sS -w "\nHTTP %{http_code}\n" http://127.0.0.1:5000/health
+{"database":"connected","status":"ok"}
+
+HTTP 200
