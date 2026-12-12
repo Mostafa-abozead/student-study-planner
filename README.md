@@ -4,7 +4,7 @@ A lightweight web application for university students to create, browse, filter,
 
 ## Status
 
-**Milestone B1 — application foundation.** Task creation, retrieval, filtering, updating, server-side validation, and a database-backed health check are implemented and tested. Docker, Compose, S3 attachments, and AWS deployment are not implemented yet (B2 and later). No AWS resources exist.
+**Milestone B2 — local Docker foundation.** Task creation, retrieval, filtering, updating, server-side validation, and a database-backed health check are implemented and tested. Docker Compose runs the Flask application and PostgreSQL locally. Study-document uploads and AWS deployment are not implemented yet.
 
 ## Features
 
@@ -41,19 +41,58 @@ Status values are `To Do`, `In Progress`, and `Completed`. Priority values are `
 │   ├── conftest.py
 │   ├── test_health.py
 │   └── test_tasks.py
+├── .dockerignore
 ├── .env.example
+├── Dockerfile
+├── compose.yaml
 ├── pytest.ini
 ├── requirements.txt
 ├── run.py                   # Flask entry point
 └── README.md
 ```
 
-## Prerequisites
+## Docker Compose setup
 
-- Python 3.12 or newer
-- PostgreSQL 14 or newer, running locally or reachable over the network
+Prerequisites: Docker Engine and the Docker Compose plugin.
 
-Docker is not required for this milestone.
+1. Copy the example environment file and change the example database password to a private, URL-safe value (for example, letters, numbers, hyphens, and underscores):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Validate, build, and start both services:
+
+   ```bash
+   docker compose config
+   docker compose build
+   docker compose up -d
+   ```
+
+3. Open <http://127.0.0.1:5000/tasks>. If you changed `WEB_PORT` in `.env`, use that port instead. `WEB_BIND_ADDRESS` defaults to `127.0.0.1` for local development. For an EC2 deployment, explicitly set `WEB_BIND_ADDRESS=0.0.0.0` to accept connections on the instance's network interfaces. Restrict external access with appropriately scoped AWS Security Group inbound rules; binding to `0.0.0.0` alone does not provide access control.
+
+4. Check service health and follow logs:
+
+   ```bash
+   docker compose ps
+   docker compose logs -f web db
+   ```
+
+5. Stop the services:
+
+   ```bash
+   docker compose down
+   ```
+
+PostgreSQL is reachable by the application as `db` only on the Compose network; its port is not published to the host. The Compose named volume `postgres_data` (created with the Compose project-name prefix) preserves database files when containers are recreated or stopped with `docker compose down`. Removing that volume with `docker compose down -v` permanently deletes the local database contents.
+
+The web container waits for PostgreSQL's health check, then runs the existing `flask --app run init-db` command before starting Gunicorn. The application health check calls `/health`, which verifies database connectivity and the task table.
+
+## Local Python setup
+
+- Python 3.12 or newer and PostgreSQL 14 or newer, running locally or reachable over the network
+
+Docker is only required for the Docker Compose setup above.
 
 ## Local setup
 
@@ -77,14 +116,13 @@ Docker is not required for this milestone.
    \q
    ```
 
-3. Configure the connection string. Copy `.env.example` to `.env`, edit the credentials, then export it in the current shell:
+3. Configure the connection string in the current shell:
 
    ```bash
-   cp .env.example .env
-   set -a; source .env; set +a
+   export DATABASE_URL='postgresql+psycopg://study_planner:change-me@localhost:5432/study_planner'
    ```
 
-   `DATABASE_URL` is required and must use the `postgresql+psycopg://` SQLAlchemy driver prefix. Do not commit `.env` or real credentials.
+   Replace the example credentials as needed. `DATABASE_URL` is required and must use the `postgresql+psycopg://` SQLAlchemy driver prefix. Do not commit `.env` or real credentials.
 
 4. Create the tables:
 
@@ -104,7 +142,12 @@ Docker is not required for this milestone.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Yes | SQLAlchemy database URL, e.g. `postgresql+psycopg://user:password@localhost:5432/study_planner` |
+| `DATABASE_URL` | Yes for local Python setup | SQLAlchemy database URL; Compose configures it internally using the `db` service hostname |
+| `POSTGRES_DB` | Yes for Compose | PostgreSQL database name |
+| `POSTGRES_USER` | Yes for Compose | PostgreSQL application role |
+| `POSTGRES_PASSWORD` | Yes for Compose | Local PostgreSQL password; set a private value in `.env` |
+| `WEB_PORT` | No | Host port for the web application; defaults to `5000` |
+| `WEB_BIND_ADDRESS` | No | Host address for the web port; defaults to `127.0.0.1` locally. Set explicitly to `0.0.0.0` on EC2 and restrict inbound access with AWS Security Group rules. |
 | `FLASK_APP` | No | Set to `run.py`; the documented commands pass `--app run` explicitly |
 | `FLASK_DEBUG` | No | Enables debug mode for local development; never enable in production |
 

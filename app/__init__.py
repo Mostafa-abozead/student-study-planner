@@ -2,6 +2,7 @@ import os
 
 import click
 from flask import Flask, render_template
+from sqlalchemy.exc import SQLAlchemyError
 
 from .models import db
 
@@ -39,5 +40,11 @@ def create_app(test_config=None):
     @app.errorhandler(404)
     def not_found(error):
         return render_template("404.html"), 404
+
+    @app.errorhandler(SQLAlchemyError)
+    def database_error(error):
+        db.session.rollback()
+        app.logger.error("Unhandled database error", exc_info=error)
+        return render_template("database_error.html"), 503
 
     return app

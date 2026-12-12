@@ -7,7 +7,7 @@ from flask import (
     request,
     url_for,
 )
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .models import PRIORITIES, STATUSES, Task, db
@@ -49,11 +49,23 @@ def list_tasks():
     courses = db.session.execute(
         select(Task.course).distinct().order_by(Task.course.asc())
     ).scalars().all()
+    counts = dict(
+        db.session.execute(
+            select(Task.status, func.count(Task.id)).group_by(Task.status)
+        ).all()
+    )
+    stats = {
+        "total": sum(counts.values()),
+        "completed": counts.get("Completed", 0),
+        "in_progress": counts.get("In Progress", 0),
+        "pending": counts.get("To Do", 0),
+    }
 
     return render_template(
         "tasks/list.html",
         tasks=tasks,
         courses=courses,
+        stats=stats,
         filters={"course": course, "status": status, "priority": priority},
     )
 
@@ -94,6 +106,20 @@ def create_task():
 def task_detail(task_id):
     task = db.get_or_404(Task, task_id)
     return render_template("tasks/detail.html", task=task, status_error=None)
+
+
+@bp.get("/tasks/<int:task_id>/delete")
+def confirm_delete_task(task_id):
+    task = db.get_or_404(Task, task_id)
+    return render_template("tasks/delete.html", task=task)
+
+
+@bp.post("/tasks/<int:task_id>/delete")
+def delete_task(task_id):
+    task = db.get_or_404(Task, task_id)
+    db.session.delete(task)
+    db.session.commit()
+    return redirect(url_for("tasks.list_tasks"))
 
 
 @bp.route("/tasks/<int:task_id>/edit", methods=["GET", "POST"])

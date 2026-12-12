@@ -5,17 +5,20 @@
 {% block content %}
   <p class="breadcrumb"><a href="{{ url_for('tasks.list_tasks') }}">&larr; All tasks</a></p>
 
-  <div class="page-header">
+  <header class="detail-header">
     <div>
-      <p class="eyebrow">{{ task.course }}</p>
+      <p class="eyebrow">{{ task.course }} <span aria-hidden="true">&middot;</span> DUE {{ task.due_date.strftime("%b %d, %Y")|upper }}</p>
       <h1>{{ task.title }}</h1>
-      <p>
+      <div class="badge-group">
         <span class="badge status-{{ task.status|lower|replace(' ', '-') }}">{{ task.status }}</span>
         <span class="badge priority-{{ task.priority|lower }}">{{ task.priority }} priority</span>
-      </p>
+      </div>
     </div>
-    <a class="button" href="{{ url_for('tasks.edit_task', task_id=task.id) }}">Edit task</a>
-  </div>
+    <div class="detail-actions">
+      <a class="button secondary" href="{{ url_for('tasks.edit_task', task_id=task.id) }}">Edit task</a>
+      <a class="button danger-outline" href="{{ url_for('tasks.confirm_delete_task', task_id=task.id) }}">Delete</a>
+    </div>
+  </header>
 
   {% if status_error %}
     <div class="alert" role="alert">{{ status_error }}</div>
@@ -23,7 +26,8 @@
 
   <div class="detail-grid">
     <section class="card">
-      <h2>Details</h2>
+      <p class="eyebrow">THE DETAILS</p>
+      <h2>Task overview</h2>
       <dl>
         <dt>Course</dt>
         <dd>{{ task.course }}</dd>
@@ -49,6 +53,7 @@
     </section>
 
     <section class="card">
+      <p class="eyebrow">KEEP MOVING</p>
       <h2>Update status</h2>
       <p class="muted">Move this task through your workflow without editing the other fields.</p>
       <form class="status-form" method="post" action="{{ url_for('tasks.update_status', task_id=task.id) }}">

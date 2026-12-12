@@ -10,10 +10,17 @@
   <body>
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="{{ url_for('tasks.list_tasks') }}">Student Study Planner</a>
-        <nav>
-          <a href="{{ url_for('tasks.list_tasks') }}">Tasks</a>
-          <a class="button small" href="{{ url_for('tasks.new_task') }}">New task</a>
+        <a class="brand" href="{{ url_for('tasks.list_tasks') }}" aria-label="Student Study Planner home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span class="brand-copy">
+            <strong>Study Planner</strong>
+            <span>Make time for what matters</span>
+          </span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a class="nav-link {% if request.endpoint == 'tasks.list_tasks' %}active{% endif %}"
+             href="{{ url_for('tasks.list_tasks') }}">My tasks</a>
+          <a class="button small" href="{{ url_for('tasks.new_task') }}">+ New task</a>
         </nav>
       </div>
     </header>
@@ -22,8 +29,11 @@
       {% block content %}{% endblock %}
     </main>
 
-    <footer class="container site-footer">
-      <p>Student Study Planner &middot; CSE363 cloud computing project</p>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Study Planner</span>
+        <span>One step at a time.</span>
+      </div>
     </footer>
   </body>
 </html>

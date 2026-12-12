@@ -5,8 +5,9 @@
 {% block content %}
   <div class="page-header">
     <div>
-      <p class="eyebrow">{% if task %}Edit task{% else %}New task{% endif %}</p>
-      <h1>{% if task %}{{ task.title }}{% else %}Create a task{% endif %}</h1>
+      <p class="eyebrow">{% if task %}TASK DETAILS{% else %}PLAN AHEAD{% endif %}</p>
+      <h1>{% if task %}Edit task{% else %}Create a task{% endif %}</h1>
+      <p class="page-intro">{% if task %}Update the details and keep your plan current.{% else %}Capture what needs to get done and when it&#39;s due.{% endif %}</p>
     </div>
     {% if task %}
       <a class="button secondary" href="{{ url_for('tasks.task_detail', task_id=task.id) }}">Cancel</a>
@@ -21,56 +22,73 @@
 
   <form class="task-form" method="post"
         action="{% if task %}{{ url_for('tasks.edit_task', task_id=task.id) }}{% else %}{{ url_for('tasks.create_task') }}{% endif %}">
-    <label for="title">Title <span class="required">*</span></label>
-    <input id="title" name="title" type="text" maxlength="200" required
-           value="{{ values.get('title', '') }}"
-           {% if errors.title %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
-    {% if errors.title %}<p class="field-error" id="title-error">{{ errors.title }}</p>{% endif %}
+    <section class="form-section" aria-labelledby="task-info-heading">
+      <h2 id="task-info-heading">Task information</h2>
+      <p class="muted">A clear title and course make tasks easy to scan later.</p>
 
-    <label for="course">Course <span class="required">*</span></label>
-    <input id="course" name="course" type="text" maxlength="120" required
-           placeholder="e.g. CSE363"
-           value="{{ values.get('course', '') }}"
-           {% if errors.course %}aria-invalid="true" aria-describedby="course-error"{% endif %}>
-    {% if errors.course %}<p class="field-error" id="course-error">{{ errors.course }}</p>{% endif %}
+      <div class="field">
+        <label for="title">Task title <span class="required">*</span></label>
+        <input id="title" name="title" type="text" maxlength="200" required
+               placeholder="e.g. Finish research paper"
+               value="{{ values.get('title', '') }}"
+               {% if errors.title %}aria-invalid="true" aria-describedby="title-error"{% endif %}>
+        {% if errors.title %}<p class="field-error" id="title-error">{{ errors.title }}</p>{% endif %}
+      </div>
 
-    <label for="description">Description</label>
-    <textarea id="description" name="description" rows="5"
-              maxlength="5000"
-              {% if errors.description %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.get('description', '') }}</textarea>
-    {% if errors.description %}<p class="field-error" id="description-error">{{ errors.description }}</p>{% endif %}
+      <div class="field">
+        <label for="course">Course <span class="required">*</span></label>
+        <input id="course" name="course" type="text" maxlength="120" required
+               placeholder="e.g. CSE363"
+               value="{{ values.get('course', '') }}"
+               {% if errors.course %}aria-invalid="true" aria-describedby="course-error"{% endif %}>
+        {% if errors.course %}<p class="field-error" id="course-error">{{ errors.course }}</p>{% endif %}
+      </div>
 
-    <div class="form-row">
-      <div>
-        <label for="due_date">Due date <span class="required">*</span></label>
-        <input id="due_date" name="due_date" type="date" required
+      <div class="field">
+        <label for="description">Notes <span class="optional">(optional)</span></label>
+        <textarea id="description" name="description" rows="5"
+                  placeholder="Add helpful details, links, or a few next steps..."
+                  maxlength="5000"
+                  {% if errors.description %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.get('description', '') }}</textarea>
+        {% if errors.description %}<p class="field-error" id="description-error">{{ errors.description }}</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="form-section" aria-labelledby="planning-heading">
+      <h2 id="planning-heading">Planning</h2>
+      <p class="muted">Set a due date and choose what needs your attention first.</p>
+      <div class="form-row">
+        <div class="field">
+          <label for="due_date">Due date <span class="required">*</span></label>
+          <input id="due_date" name="due_date" type="date" required
                value="{{ values.get('due_date', '') }}"
                {% if errors.due_date %}aria-invalid="true" aria-describedby="due-date-error"{% endif %}>
-        {% if errors.due_date %}<p class="field-error" id="due-date-error">{{ errors.due_date }}</p>{% endif %}
-      </div>
+          {% if errors.due_date %}<p class="field-error" id="due-date-error">{{ errors.due_date }}</p>{% endif %}
+        </div>
 
-      <div>
-        <label for="priority">Priority <span class="required">*</span></label>
-        <select id="priority" name="priority" required
+        <div class="field">
+          <label for="priority">Priority <span class="required">*</span></label>
+          <select id="priority" name="priority" required
                 {% if errors.priority %}aria-invalid="true" aria-describedby="priority-error"{% endif %}>
-          {% for priority in ["Low", "Medium", "High"] %}
-            <option value="{{ priority }}" {% if values.get('priority') == priority %}selected{% endif %}>{{ priority }}</option>
-          {% endfor %}
-        </select>
-        {% if errors.priority %}<p class="field-error" id="priority-error">{{ errors.priority }}</p>{% endif %}
-      </div>
+            {% for priority in ["Low", "Medium", "High"] %}
+              <option value="{{ priority }}" {% if values.get('priority') == priority %}selected{% endif %}>{{ priority }}</option>
+            {% endfor %}
+          </select>
+          {% if errors.priority %}<p class="field-error" id="priority-error">{{ errors.priority }}</p>{% endif %}
+        </div>
 
-      <div>
-        <label for="status">Status <span class="required">*</span></label>
-        <select id="status" name="status" required
+        <div class="field">
+          <label for="status">Status <span class="required">*</span></label>
+          <select id="status" name="status" required
                 {% if errors.status %}aria-invalid="true" aria-describedby="status-error"{% endif %}>
-          {% for status in ["To Do", "In Progress", "Completed"] %}
-            <option value="{{ status }}" {% if values.get('status') == status %}selected{% endif %}>{{ status }}</option>
-          {% endfor %}
-        </select>
-        {% if errors.status %}<p class="field-error" id="status-error">{{ errors.status }}</p>{% endif %}
+            {% for status in ["To Do", "In Progress", "Completed"] %}
+              <option value="{{ status }}" {% if values.get('status') == status %}selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+          </select>
+          {% if errors.status %}<p class="field-error" id="status-error">{{ errors.status }}</p>{% endif %}
+        </div>
       </div>
-    </div>
+    </section>
 
     <div class="form-actions">
       <button type="submit">{% if task %}Save changes{% else %}Create task{% endif %}</button>

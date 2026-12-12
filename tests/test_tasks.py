@@ -46,8 +46,45 @@ def test_list_page_when_no_tasks(client):
     response = client.get("/tasks")
 
     assert response.status_code == 200
-    assert b"No tasks found" in response.data
+    assert b"No tasks yet" in response.data
     assert b"Create a task" in response.data
+
+
+def test_dashboard_summary_counts_all_tasks_when_filtered(client, create_task):
+    create_task(title="Todo 1", course="CSE363", status="To Do")
+    create_task(title="Todo 2", course="MTH101", status="To Do")
+    create_task(title="In progress", course="CSE363", status="In Progress")
+    create_task(title="Completed 1", course="CSE363", status="Completed")
+    create_task(title="Completed 2", course="BIO101", status="Completed")
+
+    response = client.get("/tasks?course=CSE363")
+
+    assert response.status_code == 200
+    assert (
+        b'<span class="stat-label">Total tasks</span>\n'
+        b'      <strong class="stat-value">5</strong>'
+    ) in response.data
+    assert (
+        b'<span class="stat-label">To do</span>\n'
+        b'      <strong class="stat-value">2</strong>'
+    ) in response.data
+    assert (
+        b'<span class="stat-label">In progress</span>\n'
+        b'      <strong class="stat-value">1</strong>'
+    ) in response.data
+    assert (
+        b'<span class="stat-label">Completed</span>\n'
+        b'      <strong class="stat-value">2</strong>'
+    ) in response.data
+    assert b'aria-label="View 2 to-do tasks"' in response.data
+    assert b'aria-label="View 1 task in progress"' in response.data
+    assert b'aria-label="View 2 completed tasks"' in response.data
+    assert b'<a class="stat-card stat-total" href="/tasks"' in response.data
+    assert b'href="/tasks?status=To+Do"' in response.data
+    assert b'href="/tasks?status=In+Progress"' in response.data
+    assert b'href="/tasks?status=Completed"' in response.data
+    assert b"Todo 2" not in response.data
+    assert b"3 tasks shown" in response.data
 
 
 @pytest.mark.parametrize(
@@ -231,7 +268,8 @@ def test_filter_with_no_matches_shows_empty_state(client, create_task):
     response = client.get("/tasks?course=MTH101")
 
     assert response.status_code == 200
-    assert b"No tasks found" in response.data
+    assert b"No matching tasks" in response.data
+    assert b'href="/tasks">Clear filters</a>' in response.data
     assert b"Database assignment" not in response.data
 
 
@@ -240,6 +278,61 @@ def test_missing_task_returns_404(client):
 
     assert response.status_code == 404
     assert b"Page not found" in response.data
+
+
+def test_delete_task_requires_confirmation_and_uses_post(client, app, create_task):
+    task_id = create_task()
+
+    confirmation = client.get(f"/tasks/{task_id}/delete")
+
+    assert confirmation.status_code == 200
+    assert b"Delete this task?" in confirmation.data
+    assert b'method="post"' in confirmation.data
+    with app.app_context():
+        assert db.session.get(Task, task_id) is not None
+
+    response = client.post(f"/tasks/{task_id}/delete")
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/tasks")
+    with app.app_context():
+        assert db.session.get(Task, task_id) is None
+    assert client.get(f"/tasks/{task_id}").status_code == 404
+
+
+def test_task_list_handles_database_failure(client, monkeypatch):
+    rollback_calls = []
+
+    def fail_execute(*args, **kwargs):
+        raise SQLAlchemyError("simulated read failure")
+
+    monkeypatch.setattr(db.session, "execute", fail_execute)
+    monkeypatch.setattr(db.session, "rollback", lambda: rollback_calls.append(True))
+
+    response = client.get("/tasks")
+
+    assert response.status_code == 503
+    assert b"Could not complete the request" in response.data
+    assert rollback_calls == [True]
+
+
+def test_task_detail_handles_database_failure(
+    client, create_task, monkeypatch
+):
+    task_id = create_task()
+    rollback_calls = []
+
+    def fail_get(*args, **kwargs):
+        raise SQLAlchemyError("simulated read failure")
+
+    monkeypatch.setattr(db.session, "get", fail_get)
+    monkeypatch.setattr(db.session, "rollback", lambda: rollback_calls.append(True))
+
+    response = client.get(f"/tasks/{task_id}")
+
+    assert response.status_code == 503
+    assert b"Could not complete the request" in response.data
+    assert rollback_calls == [True]
 
 
 def test_create_handles_database_failure(client, app, monkeypatch):

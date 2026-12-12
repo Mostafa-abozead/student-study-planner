@@ -3,89 +3,129 @@
 {% block title %}Tasks &middot; Student Study Planner{% endblock %}
 
 {% block content %}
-  <div class="page-header">
+  <section class="welcome-panel">
     <div>
-      <h1>Tasks</h1>
-      <p class="muted">
-        {{ tasks|length }} task{{ "" if tasks|length == 1 else "s" }} shown
-      </p>
+      <p class="eyebrow">YOUR STUDY SPACE</p>
+      <h1>Make today count.</h1>
+      <p class="welcome-copy">Plan your coursework, see what needs attention, and keep moving forward.</p>
     </div>
-    <a class="button" href="{{ url_for('tasks.new_task') }}">New task</a>
-  </div>
+    <a class="button" href="{{ url_for('tasks.new_task') }}">+ Add a task</a>
+  </section>
 
-  <form class="filters" method="get" action="{{ url_for('tasks.list_tasks') }}">
-    <label>
-      Course
-      <select name="course">
-        <option value="">All courses</option>
-        {% for course in courses %}
-          <option value="{{ course }}" {% if filters.course == course %}selected{% endif %}>{{ course }}</option>
-        {% endfor %}
-      </select>
-    </label>
+  <section class="stats-grid" aria-label="Task summary">
+    <a class="stat-card stat-total" href="{{ url_for('tasks.list_tasks') }}"
+       aria-label="View all {{ stats.total }} tasks">
+      <span class="stat-label">Total tasks</span>
+      <strong class="stat-value">{{ stats.total }}</strong>
+      <span class="stat-note">View all tasks</span>
+    </a>
+    <a class="stat-card stat-pending" href="{{ url_for('tasks.list_tasks', status='To Do') }}"
+       aria-label="View {{ stats.pending }} to-do task{{ '' if stats.pending == 1 else 's' }}">
+      <span class="stat-label">To do</span>
+      <strong class="stat-value">{{ stats.pending }}</strong>
+      <span class="stat-note">View to-do tasks</span>
+    </a>
+    <a class="stat-card stat-progress" href="{{ url_for('tasks.list_tasks', status='In Progress') }}"
+       aria-label="View {{ stats.in_progress }} task{{ '' if stats.in_progress == 1 else 's' }} in progress">
+      <span class="stat-label">In progress</span>
+      <strong class="stat-value">{{ stats.in_progress }}</strong>
+      <span class="stat-note">View in-progress tasks</span>
+    </a>
+    <a class="stat-card stat-completed" href="{{ url_for('tasks.list_tasks', status='Completed') }}"
+       aria-label="View {{ stats.completed }} completed task{{ '' if stats.completed == 1 else 's' }}">
+      <span class="stat-label">Completed</span>
+      <strong class="stat-value">{{ stats.completed }}</strong>
+      <span class="stat-note">View completed tasks</span>
+    </a>
+  </section>
 
-    <label>
-      Status
-      <select name="status">
-        <option value="">All statuses</option>
-        {% for status in ["To Do", "In Progress", "Completed"] %}
-          <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>
-        {% endfor %}
-      </select>
-    </label>
-
-    <label>
-      Priority
-      <select name="priority">
-        <option value="">All priorities</option>
-        {% for priority in ["Low", "Medium", "High"] %}
-          <option value="{{ priority }}" {% if filters.priority == priority %}selected{% endif %}>{{ priority }}</option>
-        {% endfor %}
-      </select>
-    </label>
-
-    <div class="filter-actions">
-      <button type="submit">Filter</button>
-      <a class="button secondary" href="{{ url_for('tasks.list_tasks') }}">Clear</a>
+  <section class="tasks-section">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">YOUR WORKLOAD</p>
+        <h2>Tasks</h2>
+      </div>
+      <span class="result-count">{{ tasks|length }} task{{ "" if tasks|length == 1 else "s" }} shown</span>
     </div>
-  </form>
 
-  {% if tasks %}
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Task</th>
-            <th scope="col">Course</th>
-            <th scope="col">Due date</th>
-            <th scope="col">Priority</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for task in tasks %}
-            <tr>
-              <td><a href="{{ url_for('tasks.task_detail', task_id=task.id) }}">{{ task.title }}</a></td>
-              <td>{{ task.course }}</td>
-              <td>{{ task.due_date.isoformat() }}</td>
-              <td><span class="badge priority-{{ task.priority|lower }}">{{ task.priority }}</span></td>
-              <td><span class="badge status-{{ task.status|lower|replace(' ', '-') }}">{{ task.status }}</span></td>
-              <td class="actions"><a href="{{ url_for('tasks.edit_task', task_id=task.id) }}">Edit</a></td>
-            </tr>
+    <form class="filters" method="get" action="{{ url_for('tasks.list_tasks') }}">
+      <label>
+        <span>Course</span>
+        <select name="course">
+          <option value="">All courses</option>
+          {% for course in courses %}
+            <option value="{{ course }}" {% if filters.course == course %}selected{% endif %}>{{ course }}</option>
           {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <div class="empty-state">
-      <h2>No tasks found</h2>
-      {% if filters.course or filters.status or filters.priority %}
-        <p>No tasks match these filters. <a href="{{ url_for('tasks.list_tasks') }}">Clear the filters</a> or create a new task.</p>
-      {% else %}
-        <p>Create your first task to start planning your coursework.</p>
-        <a class="button" href="{{ url_for('tasks.new_task') }}">Create a task</a>
-      {% endif %}
-    </div>
-  {% endif %}
+        </select>
+      </label>
+
+      <label>
+        <span>Status</span>
+        <select name="status">
+          <option value="">All statuses</option>
+          {% for status in ["To Do", "In Progress", "Completed"] %}
+            <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        <span>Priority</span>
+        <select name="priority">
+          <option value="">All priorities</option>
+          {% for priority in ["Low", "Medium", "High"] %}
+            <option value="{{ priority }}" {% if filters.priority == priority %}selected{% endif %}>{{ priority }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button type="submit">Apply filters</button>
+        {% if filters.course or filters.status or filters.priority %}
+          <a class="button secondary" href="{{ url_for('tasks.list_tasks') }}">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+
+    {% if tasks %}
+      <div class="task-list" role="list">
+        {% for task in tasks %}
+          <article class="task-row" role="listitem">
+            <div class="task-main">
+              <span class="task-marker status-marker-{{ task.status|lower|replace(' ', '-') }}" aria-hidden="true"></span>
+              <div>
+                <a class="task-title" href="{{ url_for('tasks.task_detail', task_id=task.id) }}">{{ task.title }}</a>
+                <span class="task-course">{{ task.course }}</span>
+              </div>
+            </div>
+            <div class="task-meta">
+              <span class="meta-label">Due</span>
+              <time datetime="{{ task.due_date.isoformat() }}">{{ task.due_date.strftime("%b %d, %Y") }}</time>
+            </div>
+            <div class="task-meta">
+              <span class="meta-label">Priority</span>
+              <span class="badge priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+            </div>
+            <div class="task-meta">
+              <span class="meta-label">Status</span>
+              <span class="badge status-{{ task.status|lower|replace(' ', '-') }}">{{ task.status }}</span>
+            </div>
+            <a class="task-action" href="{{ url_for('tasks.edit_task', task_id=task.id) }}">Edit <span aria-hidden="true">→</span></a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        {% if filters.course or filters.status or filters.priority %}
+          <h3>No matching tasks</h3>
+          <p>Try adjusting your filters to find what you&#39;re looking for.</p>
+          <a class="button secondary" href="{{ url_for('tasks.list_tasks') }}">Clear filters</a>
+        {% else %}
+          <h3>No tasks yet</h3>
+          <p>Add your first task and give your coursework a little structure.</p>
+          <a class="button" href="{{ url_for('tasks.new_task') }}">Create a task</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
 {% endblock %}
