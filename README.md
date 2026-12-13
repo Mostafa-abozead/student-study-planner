@@ -1,229 +1,111 @@
 # Student Study Planner
 
-A lightweight web application for university students to create, browse, filter, update, and delete academic tasks. Built with Python, Flask, Jinja2, SQLAlchemy, and PostgreSQL.
+## 1. Project Overview
 
-## Status
+Student Study Planner is a server-rendered web application for university students to organize coursework and deadlines. Students can create, browse, filter, update, and remove study tasks.
 
-**Milestone A artifacts present (instructor approval not verified); Milestone B local foundation verified; AWS deployment not started.**
+## 2. Features
 
-| Area | State |
-|---|---|
-| Flask application, task CRUD, filters, validation, `/health` | Implemented; 30 tests pass |
-| Dockerfile + two-service Compose stack | Implemented |
-| Local Docker/PostgreSQL vertical slice | **Verified** — create, retrieve, update, and persistence across web-container recreation ([B3.1](docs/testing/B3.1-docker-postgres-integration.md)) |
-| AWS environment audit | **Verified** — default VPC only; no EC2/EBS/S3 resources ([audit](docs/testing/aws/aws-environment-audit.md)) |
-| AWS deployment | **Not deployed** — planning only ([runbook](docs/testing/aws/aws-deployment-runbook.md)) |
-| Study-document uploads / S3 integration | **Not implemented** — no attachment route, no `boto3` |
+- Create tasks with a title, course, description, due date, priority, and status.
+- List tasks and view an individual task.
+- Filter by course, status, and priority.
+- Edit task details or update status separately.
+- Confirm task deletion before submitting a POST request.
+- Validate required fields, date format, allowed statuses and priorities, and field lengths on the server.
+- Check application/database connectivity and the task table at `GET /health`.
 
-The proposal and architecture are proposed designs. No EC2 instance, custom VPC, EBS volume, snapshot, or S3 bucket has been created or verified.
+## 3. Technologies
 
-## Features and workflows
+Versions pinned in `requirements.txt`: Flask 3.1.3, Flask-SQLAlchemy 3.1.1, SQLAlchemy 2.0.59, psycopg 3.2.10, pytest 8.4.2, and Gunicorn 23.0.0. The Dockerfile uses `python:3.12-slim`; Compose uses `postgres:16-alpine`. Docker Engine and the Compose plugin provide the container runtime.
 
-- **Create and update a task:** title, course, description, due date, priority, and status (`To Do`, `In Progress`, `Completed`).
-- **Browse and retrieve tasks:** list and detail pages with course, status, and priority filters.
-- **Delete a task:** confirmation page followed by a POST delete.
-- **Validate on the server:** required fields, allowed priority/status values, field lengths, and real calendar dates.
-- **Health check:** `/health` verifies database connectivity and the task table.
-- **Persist in PostgreSQL:** tasks survive container recreation through the Compose named volume.
+## 4. Architecture
 
-## Technology
+The Flask `web` service handles HTTP requests and uses SQLAlchemy to store tasks in the PostgreSQL `db` service. Compose service discovery lets the app connect to `db:5432` on the Compose network. PostgreSQL has no published host port.
 
-Flask 3, Jinja2, SQLAlchemy 2, PostgreSQL 16 (Compose image), Docker, Docker Compose, Gunicorn. Tests use pytest with an in-memory SQLite database; SQLite is a test-only substitute, not the application database.
+The web container listens on port 8000. The base Compose configuration publishes it to `${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-5000}`; by default the app is reachable at `http://127.0.0.1:5000`. The EC2-specific override is configured for host port 80 and an `EBS_DATA_DIR` bind mount; this is configuration only and does not establish that AWS resources or a deployment exist.
 
-## Repository layout
+Locally, PostgreSQL data is stored in the Compose named volume `postgres_data`. Compose waits for the database health check before starting the web service. PostgreSQL and the application each define health checks.
+
+## 5. Repository Structure
 
 ```text
-.
-├── app/
-│   ├── __init__.py          # Application factory and init-db command
-│   ├── models.py            # SQLAlchemy setup and Task model
-│   ├── routes.py            # Task pages, filters, delete, health endpoint
-│   ├── validation.py        # Server-side form validation
-│   ├── static/style.css
-│   └── templates/
-│       ├── base.html
-│       ├── 404.html
-│       ├── database_error.html
-│       └── tasks/
-│           ├── list.html
-│           ├── form.html
-│           ├── detail.html
-│           └── delete.html
-├── docs/
-│   ├── project-specification.pdf
-│   ├── proposal/            # Milestone A proposal (.md source, .pdf submission)
-│   ├── architecture/        # Proposed AWS diagram (.dot source, .png)
-│   └── testing/
-│       ├── test-plan-and-results.md
-│       ├── B3.1-docker-postgres-integration.md
-│       ├── aws/
-│       │   ├── aws-environment-audit.md
-│       │   └── aws-deployment-runbook.md
-│       └── evidence/b3.1/   # Raw text output and screenshots
-├── tests/
-│   ├── conftest.py
-│   ├── test_health.py
-│   └── test_tasks.py
-├── .dockerignore
-├── .env.example
-├── Dockerfile
-├── compose.yaml
-├── pytest.ini
-├── requirements.txt
-├── run.py
-└── README.md
+app/                              Flask application, routes, models, validation, templates
+tests/                            Pytest application tests
+Dockerfile                        Flask/Gunicorn image
+compose.yaml                      Local web and PostgreSQL services
+compose.ec2.yaml                  EC2-specific Compose override
+docs/project-specification.pdf    Official course requirements
+docs/archive/milestone-a/         Preserved proposal and proposed architecture
+docs/archive/historical-testing/  Prior reports, logs, screenshots, and test records
+submission/milestone-b/           Current checkpoint report and evidence index
 ```
 
-## Prerequisites
+## 6. Prerequisites
 
-- Docker Engine and the Docker Compose plugin, **or**
-- Python 3.12+ and PostgreSQL 14+ for the non-Docker setup.
+- Docker Engine and the Docker Compose plugin for the containerized setup.
+- For running Flask outside Docker: Python 3.12 and a reachable PostgreSQL database.
+- For the automated tests: Python 3.12 and the packages in `requirements.txt`; the test fixtures use in-memory SQLite.
 
-## Quick start (Docker Compose)
+## 7. Local Setup and Execution
 
-1. Create a local environment file and set a private, URL-safe database password:
+Create a local environment file from the example, then replace the example database password with a private, URL-safe value. Do not commit `.env`.
 
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+cp .env.example .env
+# Edit .env and set a private, URL-safe POSTGRES_PASSWORD.
+docker compose config
+docker compose build
+docker compose up -d
+```
 
-   Edit `.env` and set `POSTGRES_DB`, `POSTGRES_USER`, and a private `POSTGRES_PASSWORD`. Do not commit `.env`.
+Open <http://127.0.0.1:5000/tasks>. Inspect status with `docker compose ps` and logs with `docker compose logs -f web db`. Stop the services with `docker compose down`.
 
-2. Validate, build, and start both services:
+## 8. Configuration
 
-   ```bash
-   docker compose config
-   docker compose build
-   docker compose up -d
-   ```
+| Variable | Use |
+|---|---|
+| `POSTGRES_DB` | PostgreSQL database name in Compose |
+| `POSTGRES_USER` | PostgreSQL role in Compose |
+| `POSTGRES_PASSWORD` | Local Compose database password; choose a private URL-safe value |
+| `WEB_PORT` | Host port for the local web service; defaults to `5000` |
+| `WEB_BIND_ADDRESS` | Host bind address; defaults to `127.0.0.1` |
+| `DATABASE_URL` | SQLAlchemy URL; Compose constructs it using the `db` service, while direct local Flask execution requires it in the environment |
+| `EBS_DATA_DIR` | Required by `compose.ec2.yaml` for the PostgreSQL bind mount; must identify the mounted data directory when that override is used |
 
-3. Open <http://127.0.0.1:5000/tasks>. If you changed `WEB_PORT`, use that port.
+The variable names and Compose use are defined by `.env.example`, `compose.yaml`, and `compose.ec2.yaml`. No real credentials belong in the repository.
 
-4. Check status and follow logs:
-
-   ```bash
-   docker compose ps
-   docker compose logs -f web db
-   ```
-
-5. Stop the services:
-
-   ```bash
-   docker compose down
-   ```
-
-PostgreSQL is reachable by the application as `db` only on the Compose network; its port is not published to the host. The named volume `postgres_data` preserves database files across `docker compose down` and container recreation. **`docker compose down -v` permanently deletes the local database.**
-
-The web container waits for PostgreSQL's health check, runs `flask --app run init-db`, then starts Gunicorn. The application health check calls `/health`, which verifies database connectivity and the task table.
-
-> **EC2 note:** binding to `0.0.0.0` only exposes the port; it does not restrict access. On EC2, set `WEB_BIND_ADDRESS=0.0.0.0` and use a narrowly scoped Security Group rule. See the [deployment runbook](docs/testing/aws/aws-deployment-runbook.md).
-
-## Local Python setup (without Docker)
-
-1. Create and activate a virtual environment:
-
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-2. Create the PostgreSQL role and database:
-
-   ```bash
-   sudo -u postgres psql
-   ```
-
-   ```sql
-   CREATE ROLE study_planner LOGIN PASSWORD 'change-me';
-   CREATE DATABASE study_planner OWNER study_planner;
-   \q
-   ```
-
-3. Configure the connection string (replace the example credentials):
-
-   ```bash
-   export DATABASE_URL='postgresql+psycopg://study_planner:change-me@localhost:5432/study_planner'
-   ```
-
-   `DATABASE_URL` is required and must use the `postgresql+psycopg://` driver prefix. Do not commit real credentials.
-
-4. Create the tables and run the development server:
-
-   ```bash
-   flask --app run init-db
-   flask --app run run --debug
-   ```
-
-5. Open <http://127.0.0.1:5000/tasks>.
-
-### Configuration
-
-| Variable | Required | Purpose |
-|---|---|---|
-| `DATABASE_URL` | Yes for local Python setup | SQLAlchemy database URL; Compose sets it internally using the `db` hostname |
-| `POSTGRES_DB` | Yes for Compose | PostgreSQL database name |
-| `POSTGRES_USER` | Yes for Compose | PostgreSQL application role |
-| `POSTGRES_PASSWORD` | Yes for Compose | Local PostgreSQL password; set a private value in `.env` |
-| `WEB_PORT` | No | Host port for the web app; defaults to `5000` |
-| `WEB_BIND_ADDRESS` | No | Host address for the web port; defaults to `127.0.0.1`. Set to `0.0.0.0` on EC2 and restrict inbound access with Security Group rules |
-| `FLASK_APP` | No | The documented commands pass `--app run` explicitly |
-| `FLASK_DEBUG` | No | Enables debug mode locally; never enable in production |
-
-## Routes
+## 9. Application Routes
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/` | Redirect to the task list |
-| GET | `/tasks` | List tasks; accepts `course`, `status`, and `priority` filters |
-| GET | `/tasks/new` | Create-task form |
-| POST | `/tasks` | Validate and save a new task |
-| GET | `/tasks/<id>` | Show one task |
-| GET | `/tasks/<id>/edit` | Edit form |
-| POST | `/tasks/<id>/edit` | Validate and save changes |
-| POST | `/tasks/<id>/status` | Update only the status |
-| GET | `/tasks/<id>/delete` | Delete confirmation |
-| POST | `/tasks/<id>/delete` | Delete the task |
-| GET | `/health` | JSON health check; `200` when the database and schema are reachable, `503` otherwise |
+| GET | `/tasks` | List tasks; supports `course`, `status`, and `priority` query filters |
+| GET | `/tasks/new` | Show task creation form |
+| POST | `/tasks` | Validate and create a task |
+| GET | `/tasks/<int:task_id>` | Show task details |
+| GET, POST | `/tasks/<int:task_id>/edit` | Show edit form; validate and save changes |
+| POST | `/tasks/<int:task_id>/status` | Update task status |
+| GET | `/tasks/<int:task_id>/delete` | Show deletion confirmation |
+| POST | `/tasks/<int:task_id>/delete` | Delete the confirmed task |
+| GET | `/health` | Check database connectivity and task table; returns HTTP 503 on database failure |
 
-Example health responses:
-
-```json
-{"status": "ok", "database": "connected"}
-```
-
-```json
-{"status": "error", "database": "unavailable"}
-```
-
-## Tests
+## 10. Testing
 
 ```bash
 source .venv/bin/activate
 python -m pytest
 ```
 
-Verified result on 2026-12-12: **30 passed**. The suite uses an isolated in-memory SQLite database, so it runs without PostgreSQL. These tests verify application behaviour, not PostgreSQL integration; the PostgreSQL vertical slice is verified separately in [B3.1](docs/testing/B3.1-docker-postgres-integration.md).
+The test fixtures create an isolated in-memory SQLite database. This verifies application behavior without PostgreSQL; it is not PostgreSQL integration evidence. PostgreSQL Compose checks must be run separately and recorded with their actual results. Prior B3.1 outputs are retained in the [historical testing archive](docs/archive/historical-testing/README.md) and are not fresh evidence for this submission.
 
-## AWS deployment status
+## 11. Persistence and Data Safety
 
-Not deployed. The verified baseline is a clean AWS Academy lab: default VPC only, no EC2 instance, no EBS volume, no snapshot, and no S3 bucket ([audit](docs/testing/aws/aws-environment-audit.md)). The ordered, approval-gated deployment procedure is in the [AWS deployment runbook](docs/testing/aws/aws-deployment-runbook.md). No AWS action is authorized by this README.
+The local Compose database uses the named volume `postgres_data`, which retains PostgreSQL files when containers are recreated or stopped with `docker compose down`. **Do not run `docker compose down -v` unless permanent deletion of the local database is explicitly intended.** The EC2 override uses `EBS_DATA_DIR` as a bind mount when configured; its existence or state on AWS must be verified independently.
 
-## Known limitations and remaining work
+## 12. Documentation and Submission
 
-- No database migrations yet; `init-db` creates tables from the current model.
-- No authentication, study-document uploads, notifications, or AWS integration.
-- The development server is for local use only.
-- Two Docker quality improvements with one measured comparison are not yet documented (R6).
-- AWS evidence for R1–R5, R7, and the cloud half of R8 is missing; Milestone C (scripts, cost analysis, cleanup record, report, contribution log, AI declaration) is not started.
-- Requirement and test status is tracked in [test-plan-and-results.md](docs/testing/test-plan-and-results.md).
-
-## Documentation
-
-- [Official course project specification](docs/project-specification.pdf)
-- [Milestone A proposal — editable source](docs/proposal/proposal.md) / [submitted PDF](docs/proposal/proposal.pdf)
-- [Proposed AWS architecture — PNG](docs/architecture/aws-architecture.png) / [DOT source](docs/architecture/aws-architecture.dot)
-- [Test plan and results](docs/testing/test-plan-and-results.md)
-- [B3.1 Docker/PostgreSQL verification](docs/testing/B3.1-docker-postgres-integration.md)
-- [AWS environment audit](docs/testing/aws/aws-environment-audit.md)
-- [AWS deployment runbook](docs/testing/aws/aws-deployment-runbook.md)
+- [Official project specification](docs/project-specification.pdf)
+- [Milestone A archive](docs/archive/milestone-a/)
+- [Historical testing archive](docs/archive/historical-testing/README.md)
+- [Milestone B submission](submission/milestone-b/)
+- [Milestone B evidence index](submission/milestone-b/evidence-index.md)
