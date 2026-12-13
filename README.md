@@ -93,10 +93,10 @@ The variable names and Compose use are defined by `.env.example`, `compose.yaml`
 
 ```bash
 source .venv/bin/activate
-python -m pytest
+python -m pytest -q
 ```
 
-The test fixtures create an isolated in-memory SQLite database. This verifies application behavior without PostgreSQL; it is not PostgreSQL integration evidence. PostgreSQL Compose checks must be run separately and recorded with their actual results. Prior B3.1 outputs are retained in the [historical testing archive](docs/archive/historical-testing/README.md) and are not fresh evidence for this submission.
+The test fixtures create an isolated in-memory SQLite database. This verifies application behavior without PostgreSQL; it is not PostgreSQL integration evidence. PostgreSQL Compose checks must be run separately and recorded with their actual results. Prior B3.1 outputs remain under `docs/archive/historical-testing/` but are not fresh evidence for this submission.
 
 ## 11. Persistence and Data Safety
 
@@ -104,8 +104,11 @@ The local Compose database uses the named volume `postgres_data`, which retains 
 
 ## 12. Documentation and Submission
 
-- [Official project specification](docs/project-specification.pdf)
-- [Milestone A archive](docs/archive/milestone-a/)
-- [Historical testing archive](docs/archive/historical-testing/README.md)
 - [Milestone B submission](submission/milestone-b/)
+- [Milestone B report](submission/milestone-b/Milestone-B-Report.md)
+- [Milestone B PDF report](submission/milestone-b/Milestone-B-Report.pdf)
 - [Milestone B evidence index](submission/milestone-b/evidence-index.md)
+- [Milestone B as-built architecture diagram](submission/milestone-b/evidence/04-architecture/milestone-b-architecture.png)
+- [Milestone B project status](PROJECT_STATUS.md)
+
+The official specification and historical archives remain in the repository but are intentionally excluded from the Milestone B ZIP package.

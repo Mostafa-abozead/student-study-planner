@@ -20,7 +20,7 @@
 - `Dockerfile`, `compose.yaml`: local Flask/Gunicorn `web` and PostgreSQL `db`.
 - `compose.ec2.yaml`: separate EC2 configuration override; its presence does not prove deployment.
 - `docs/archive/`: Milestone A and historical testing records.
-- `submission/milestone-b/`: current report and planned fresh evidence.
+- `submission/milestone-b/`: current report, evidence index, diagrams, and checkpoint evidence.
 - Compose connects the app to `db:5432` on its network; PostgreSQL is not published to the host. Local database data uses named volume `postgres_data`.
 
 ## Coding and testing conventions
@@ -28,7 +28,7 @@
 - Inspect existing routes, models, validation, templates, and tests before editing.
 - Preserve the application factory/blueprint/SQLAlchemy structure and current behavior; prefer small maintainable changes.
 - Keep server-side validation and explicit error handling. Add focused tests when application behavior changes.
-- Run `source .venv/bin/activate && python -m pytest` for tests; report only commands actually run and their results.
+- Run `source .venv/bin/activate && python -m pytest -q` for tests; report only commands actually run and their results.
 - SQLite in automated tests is not a substitute for a PostgreSQL integration check.
 
 ## Docker, database, and persistence safety

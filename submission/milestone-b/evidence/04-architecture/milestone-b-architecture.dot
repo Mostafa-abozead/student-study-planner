@@ -1,0 +1,126 @@
+digraph MilestoneBArchitecture {
+  graph [
+    rankdir=TB,
+    bgcolor="white",
+    pad="0.28",
+    nodesep="0.34",
+    ranksep="0.40",
+    compound=true,
+    splines=polyline,
+    pack=true,
+    packmode="array_u1",
+    fontname="Arial",
+    fontsize=18,
+    label="Student Study Planner | Milestone B architecture evidence",
+    labelloc=t
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="Arial",
+    fontsize=13,
+    color="#64748B",
+    fillcolor="#F8FAFC",
+    fontcolor="#172033",
+    margin="0.16,0.12",
+    penwidth=1.2
+  ];
+  edge [
+    fontname="Arial",
+    fontsize=10,
+    color="#486581",
+    fontcolor="#334155",
+    penwidth=1.2,
+    arrowsize=0.65
+  ];
+
+  subgraph cluster_local {
+    label="A. Verified local application architecture";
+    fontname="Arial";
+    fontsize=15;
+    color="#4F79B8";
+    penwidth=1.6;
+    style="rounded";
+    margin=14;
+
+    browser [label="Browser"];
+    host_port [label="Host listener\n127.0.0.1:5000\nmaps to web:8000", fillcolor="#EAF2FF"];
+
+    subgraph cluster_compose {
+      label="Docker Compose";
+      fontname="Arial";
+      fontsize=13;
+      color="#94A3B8";
+      style="rounded";
+      margin=12;
+
+      web [label="Flask / Gunicorn\nweb:8000", fillcolor="#E7F7F5", color="#3B8B83"];
+      compose_network [label="Internal Compose network", shape=component, fillcolor="#F1F5F9"];
+      db [label="PostgreSQL\ndb:5432\nPort not published to host", fillcolor="#F1EDFA", color="#8067A8"];
+      volume [label="Named volume\npostgres_data", shape=cylinder, fillcolor="#F0FDF4", color="#4F946B"];
+
+      web -> compose_network;
+      compose_network -> db;
+      db -> volume;
+    }
+
+    browser -> host_port;
+    host_port -> web;
+  }
+
+  subgraph cluster_aws {
+    label="B. AWS console screenshot evidence\nCapture-time only; current deployment and endpoint reachability are not verified";
+    fontname="Arial";
+    fontsize=15;
+    color="#8A9A5B";
+    penwidth=1.6;
+    style="rounded";
+    margin=14;
+
+    subgraph cluster_vpc {
+      label="Custom VPC 10.20.0.0/16";
+      fontname="Arial";
+      fontsize=14;
+      color="#9AAD6A";
+      style="rounded";
+      margin=12;
+
+      igw [label="Internet Gateway\nAttached in screenshot", fillcolor="#EAF2FF", color="#4F79B8"];
+
+      subgraph cluster_public {
+        label="Public subnet 10.20.1.0/24";
+        fontname="Arial";
+        fontsize=12;
+        color="#8DB4D8";
+        style="rounded,filled";
+        fillcolor="#F3F8FE";
+        margin=10;
+
+        public_route [label="Route table\nLocal + 0.0.0.0/0 to IGW"];
+        public_ec2 [label="EC2 instance\nRunning in screenshot\nt3.small", fillcolor="#F8FAFC"];
+        public_sg [
+          label="Security Group ingress\nHTTP TCP 80: 0.0.0.0/0\nSSH TCP 22: restricted sources\nNo TCP 5432 rule visible",
+          fillcolor="#FFF8E8",
+          color="#C58A36"
+        ];
+        public_route -> public_ec2 [style=dotted, arrowhead=none, label="subnet"];
+        public_ec2 -> public_sg [style=dashed, arrowhead=none, label="associated"];
+      }
+
+      subgraph cluster_private {
+        label="Private subnet 10.20.2.0/24";
+        fontname="Arial";
+        fontsize=12;
+        color="#A6A6A6";
+        style="rounded,filled";
+        fillcolor="#FAFAFA";
+        margin=10;
+
+        private_route [label="Route table\nLocal route only"];
+      }
+
+      public_route -> igw [label="0.0.0.0/0 target"];
+    }
+
+  }
+}

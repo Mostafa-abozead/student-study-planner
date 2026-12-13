@@ -1,0 +1,44 @@
+Milestone B local vertical-slice verification
+Date: 2026-12-13
+Scope: read-only verification against the already-running local Compose stack.
+The existing .env file was not read or printed. No records or volumes were modified.
+
+Commands and results:
+
+docker compose config --quiet
+  Exit 0; no output.
+
+docker compose build
+  Exit 0; Image student-study-planner-web Built.
+
+docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'
+  db: Up 2 hours (healthy); 5432/tcp (internal only).
+  web: Up 2 hours (healthy); 127.0.0.1:5000->8000/tcp.
+
+docker inspect student-study-planner-db-1 --format '{{json .NetworkSettings.Ports}}'
+  {"5432/tcp":null}
+
+docker inspect student-study-planner-db-1 --format '{{range .Mounts}}{{.Name}}:{{.Destination}}{{end}}'
+  student-study-planner_postgres_data:/var/lib/postgresql/data
+
+curl -fsS -w '\nHTTP %{http_code}\n' http://127.0.0.1:5000/health
+  {"database":"connected","status":"ok"}
+  HTTP 200
+
+curl -sS -o /dev/null -w 'GET /tasks: HTTP %{http_code}\n' http://127.0.0.1:5000/tasks
+  GET /tasks: HTTP 200
+
+curl -sS -o /dev/null -w 'GET /tasks/5: HTTP %{http_code}\n' http://127.0.0.1:5000/tasks/5
+  GET /tasks/5: HTTP 200
+
+curl -fsS http://127.0.0.1:5000/tasks/5 | grep -Fq 'Milestone B Evidence Task - Updated'
+  PASS; expected updated task content was present in the rendered response.
+
+source .venv/bin/activate && python -m pytest -q
+  30 passed in 0.95s.
+
+source .venv/bin/activate && python -m compileall -q app tests run.py
+  Exit 0.
+
+The pytest fixtures use in-memory SQLite. The GET requests above were against the running
+Compose application backed by PostgreSQL; they verify retrieval, not a new POST or a direct SQL row query.

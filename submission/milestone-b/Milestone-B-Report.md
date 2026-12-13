@@ -1,61 +1,60 @@
-# Milestone B Report
+# Student Study Planner — Milestone B Technical Checkpoint
 
-## 1. Project Overview
+## 1. Project overview and scope
 
-Student Study Planner is a Flask/Jinja2 coursework task planner. Milestone B demonstrates the PostgreSQL-backed task workflow and its local multi-container setup, with screenshot-supported evidence of the EC2/VPC environment. The application supports creating, listing, filtering, retrieving, editing, status-updating, and confirmed deletion of tasks.
+Milestone B is the Week 13 technical checkpoint for the Student Study Planner. This package demonstrates a locally runnable multi-container application, a task-management vertical slice, and screenshot evidence of EC2/VPC setup. It is not a claim of a live AWS application deployment.
 
-## 2. Application Architecture
+## 2. Local application architecture
 
-The `web` service runs the Flask application under Gunicorn and connects through the Compose network to the `db` PostgreSQL service on port 5432. The Dockerfile uses `python:3.12-slim` and runs the application as a non-root user.
+The application uses Flask, server-rendered Jinja templates, SQLAlchemy, and PostgreSQL. In the local Docker Compose setup, the browser connects to the host listener at `127.0.0.1:5000`, which forwards to the Flask/Gunicorn `web` service on port 8000. The web service connects to PostgreSQL at `db:5432` over the internal Compose network. PostgreSQL has no published host port and stores data in the `postgres_data` named volume. Both services have health checks.
 
-Locally, Compose maps `127.0.0.1:5000` to container port 8000. PostgreSQL has no published host port and stores its data in the named `postgres_data` volume at `/var/lib/postgresql/data`. Both services have health checks, and `web` waits for the database health check. The separate `compose.ec2.yaml` maps web port 80 and expects an `EBS_DATA_DIR` bind mount; those settings alone do not prove an AWS deployment or an attached EBS volume.
+**Figure 1.** [Milestone B architecture diagram](evidence/04-architecture/milestone-b-architecture.png), with the locally verified application and AWS screenshot evidence shown in separate areas.
 
-## 3. Local Docker Compose Verification
+## 3. Docker Compose verification
 
-The local B-02 verification was executed on 2026-12-13. Results:
+The recorded local checks are in [vertical-slice-verification.txt](evidence/02-application-workflow/vertical-slice-verification.txt). Results recorded on 2026-12-13:
 
 | Check | Result |
 |---|---|
-| `docker compose config --quiet` | Passed; configuration validation completed with no output. |
-| `docker compose build` | Passed. |
-| `docker compose up -d` and `docker compose ps` | `web` and `db` were running and reported healthy. |
-| `GET http://127.0.0.1:5000/health` | HTTP 200; `{"database":"connected","status":"ok"}`. |
-| `GET http://127.0.0.1:5000/tasks` | HTTP 200. |
-| PostgreSQL readiness (`pg_isready`) | Accepted connections. |
+| `docker compose config --quiet` | Exit 0 |
+| `docker compose build` | Exit 0; web image built |
+| `docker compose ps` | `web` and `db` running and healthy |
+| PostgreSQL port and data | `5432/tcp` not published; named volume mounted at `/var/lib/postgresql/data` |
+| `GET /health` | HTTP 200; database connected |
+| `GET /tasks` and `GET /tasks/5` | HTTP 200 |
+| `source .venv/bin/activate && python -m pytest -q` | 30 passed in 0.95s |
 
-The database volume remained attached; the verification did not reset or remove it. These results establish local Compose and database readiness at the time of the check, not AWS service health.
+The pytest fixtures use in-memory SQLite. The successful task GET requests above were against the running Compose application and are the PostgreSQL-backed retrieval check; they do not establish that the test suite itself integrates with PostgreSQL.
 
-## 4. Application Workflow
+## 4. Application vertical slice
 
-The following local UI screenshots document the task workflow:
+The canonical workflow screenshots show task creation, task update, and the task list. The [recorded verification](evidence/02-application-workflow/vertical-slice-verification.txt) additionally shows a successful fresh retrieval of `/tasks/5` from the running Compose application and confirms that the updated task title was present in the response.
 
-- [01-task-created.png](evidence/01-local-docker/01-task-created.png) shows the task detail after creation.
-- [02-task-updated.png](evidence/01-local-docker/02-task-updated.png) shows the edited task.
-- [03-task-visible-in-list.png](evidence/01-local-docker/03-task-visible-in-list.png) shows the task in the list.
-- [04-task-persisted-after-refresh.png](evidence/01-local-docker/04-task-persisted-after-refresh.png) shows the updated task after refreshing its detail page.
+## 5. AWS EC2/VPC setup evidence
 
-Together, the screenshots support creation, update, list retrieval, and application-level retrieval after refresh. They are UI evidence; no separate SQL row output or captured HTTP mutation response for this task is included.
+The following original screenshots document AWS console views at capture time:
 
-## 5. AWS EC2 and VPC Setup
+- [VPC details](evidence/03-aws-infrastructure/01-vpc-details.png) show the custom VPC CIDR `10.20.0.0/16`.
+- [Public subnet and routes](<evidence/03-aws-infrastructure/02-subnets-and-routes.(public).png>) show subnet `10.20.1.0/24` and a default route to an Internet Gateway.
+- [Private subnet and routes](<evidence/03-aws-infrastructure/02-subnets-and-routes(private).png>) show subnet `10.20.2.0/24` and its local route.
+- [EC2 instance details](evidence/03-aws-infrastructure/03-ec2-instance-details.png) show an instance in the running state.
+- [Security Group inbound rules](evidence/03-aws-infrastructure/04-security-group-inbound-rules.png) show HTTP on TCP/80 and restricted SSH sources; no PostgreSQL TCP/5432 ingress rule is visible.
+- [Internet Gateway](evidence/03-aws-infrastructure/05-internet-gateway.png) shows the gateway attached to the custom VPC.
 
-The following screenshots show AWS console state at capture time. No live AWS recheck was performed for this report.
+These are point-in-time screenshots, not a live check of current AWS resources. They do not establish that the Student Study Planner is deployed on EC2, that an application endpoint is reachable, or that a persistent data service is attached to the instance.
 
-- [01-vpc-details.png](evidence/03-aws-infrastructure/01-vpc-details.png): custom `student-study-planner-vpc`, CIDR `10.20.0.0/16`, displayed as available.
-- [02-subnets-and-routes(private).png](<evidence/03-aws-infrastructure/02-subnets-and-routes(private).png>): private subnet `10.20.2.0/24`; its displayed route table contains only the local route.
-- [02-subnets-and-routes.(public).png](<evidence/03-aws-infrastructure/02-subnets-and-routes.(public).png>): public subnet `10.20.1.0/24` with a default route to an Internet Gateway.
-- [03-ec2-instance-details.png](evidence/03-aws-infrastructure/03-ec2-instance-details.png): instance displayed as running, type `t3.small`, with 3/3 status checks passed.
-- [04-security-group-inbound-rules.png](evidence/03-aws-infrastructure/04-security-group-inbound-rules.png): HTTP/80 from all IPv4 addresses and source-restricted SSH rules; no PostgreSQL/5432 rule is visible.
-- [05-internet-gateway.png](evidence/03-aws-infrastructure/05-internet-gateway.png): Internet Gateway displayed as attached to the custom VPC.
+## 6. Access restrictions and technical risks
 
-The screenshots do not demonstrate that an application endpoint on EC2 is reachable or that an EBS volume is mounted. No EC2 application URL or successful AWS health-endpoint request is included.
+The local database port is internal to Compose, while the local web listener is bound to `127.0.0.1`. The application has no application-level authentication. The AWS screenshot shows HTTP/80 ingress and restricted SSH sources; HTTPS is not established by the available evidence. No current AWS endpoint check is available. The automated test database uses SQLite, so PostgreSQL-specific behavior is not covered by those tests.
 
-## 6. Security Boundaries, Access Restrictions, and Technical Risks
+## 7. Requirement-to-evidence summary and conclusion
 
-- The local web port is bound to loopback, and the Compose PostgreSQL service is not published to the host. The EC2 override maps web port 80 on all host interfaces.
-- The captured Security Group allows HTTP/80 from all IPv4 addresses. This exposes the HTTP service at the network boundary; the screenshot does not show HTTPS/443. SSH sources are restricted in the displayed rules, but their exact values are intentionally omitted here. No PostgreSQL inbound rule is visible in that Security Group screenshot.
-- The AWS screenshots are point-in-time console evidence, not proof of current resource state or application reachability. They also show account/contact details in the console chrome; the report omits those values. Restrict access to the raw images and redact copies before external distribution.
-- Application authentication, study-document uploads, and S3 integration are not implemented. A database migration tool is not configured. The EC2 bind-mount setting is not evidence that persistent AWS storage is attached.
+| Milestone B checkpoint area | Evidence | Status |
+|---|---|---|
+| Local multi-container application | `Dockerfile`, `compose.yaml`, Compose verification results | Verified locally |
+| Dockerfile and Compose configuration | Included runtime files and successful configuration/build checks | Verified locally |
+| Task workflow and retrieval | Three workflow screenshots; fresh Compose-backed task GET results | Demonstrated locally |
+| EC2/VPC setup | Six AWS console screenshots | Screenshot evidence only |
+| Access restrictions and risks | Compose port/persistence checks and limitations documented above | Documented; AWS deployment not verified |
 
-## 7. Conclusion
-
-Milestone B evidence demonstrates a healthy local Flask/PostgreSQL Compose deployment and a visible task create-update-list-refresh workflow. The AWS screenshots document the VPC, subnet routing, EC2, Security Group, and Internet Gateway at capture time. Current AWS endpoint reachability and deployed storage remain unverified, so no claim of a live AWS application is made.
+Milestone B demonstrates a working local Flask/PostgreSQL Compose stack, a task workflow with successful retrieval, and a separately documented AWS network/instance setup. The evidence does not establish a deployed or reachable AWS application.
