@@ -1,8 +1,17 @@
 from datetime import date, datetime, timezone
+from typing import Optional
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import CheckConstraint, Date, DateTime, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 PRIORITIES = ("Low", "Medium", "High")
 STATUSES = ("To Do", "In Progress", "Completed")
@@ -45,6 +54,38 @@ class Task(db.Model):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
     )
+    attachment: Mapped[Optional["TaskAttachment"]] = relationship(
+        back_populates="task",
+        cascade="all, delete-orphan",
+        single_parent=True,
+        uselist=False,
+    )
 
     def __repr__(self):
         return f"<Task {self.id}: {self.title!r}>"
+
+
+class TaskAttachment(db.Model):
+    __tablename__ = "task_attachments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    object_key: Mapped[str] = mapped_column(String(255), nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
+    )
+    task: Mapped["Task"] = relationship(back_populates="attachment")
+
+    def __repr__(self):
+        return f"<TaskAttachment {self.id}: task={self.task_id}>"

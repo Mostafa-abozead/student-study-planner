@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Request too large &middot; Student Study Planner{% endblock %}
+
+{% block content %}
+  <div class="empty-state">
+    <p class="eyebrow">413</p>
+    <h1>Request too large</h1>
+    <p>The uploaded file or request exceeds the allowed size limit.</p>
+    <a class="button" href="{{ url_for('tasks.list_tasks') }}">Back to tasks</a>
+  </div>
+{% endblock %}

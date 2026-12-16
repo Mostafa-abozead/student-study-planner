@@ -23,6 +23,9 @@
   {% if status_error %}
     <div class="alert" role="alert">{{ status_error }}</div>
   {% endif %}
+  {% if attachment_error %}
+    <div class="alert" role="alert">{{ attachment_error }}</div>
+  {% endif %}
 
   <div class="detail-grid">
     <section class="card">
@@ -64,6 +67,48 @@
           {% endfor %}
         </select>
         <button type="submit">Update status</button>
+      </form>
+    </section>
+
+    <section class="card attachment-card" aria-labelledby="attachment-heading">
+      <p class="eyebrow">STUDY MATERIAL</p>
+      <h2 id="attachment-heading">Attachment</h2>
+      {% set attachment = task.attachment %}
+      {% if attachment %}
+        <dl class="attachment-details">
+          <dt>File</dt>
+          <dd>{{ attachment.original_filename }}</dd>
+          <dt>Type</dt>
+          <dd>{{ attachment.content_type }}</dd>
+          <dt>Size</dt>
+          <dd>
+            {% if attachment.size_bytes >= 1048576 %}
+              {{ "%.1f"|format(attachment.size_bytes / 1048576) }} MB
+            {% else %}
+              {{ "%.1f"|format(attachment.size_bytes / 1024) }} KB
+            {% endif %}
+          </dd>
+          <dt>Updated</dt>
+          <dd>{{ attachment.updated_at.strftime("%Y-%m-%d %H:%M") }}</dd>
+        </dl>
+        <div class="attachment-actions">
+          <a class="button" href="{{ url_for('tasks.download_task_attachment', task_id=task.id) }}">Download attachment</a>
+        </div>
+        <p class="muted attachment-note">Uploading a new file replaces the current attachment.</p>
+      {% else %}
+        <p class="muted">No attachment has been uploaded for this task yet.</p>
+      {% endif %}
+
+      <form class="attachment-form" method="post"
+            enctype="multipart/form-data"
+            action="{{ url_for('tasks.upload_task_attachment', task_id=task.id) }}">
+        <div class="field">
+          <label for="attachment">Choose a file</label>
+          <input id="attachment" name="attachment" type="file" required
+                 accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.rtf,.odt,.ods,.odp,.png,.jpg,.jpeg">
+          <p class="muted attachment-help">PDF, Office, text, or image files up to the configured limit (5 MB by default).</p>
+        </div>
+        <button type="submit">{% if attachment %}Replace attachment{% else %}Upload attachment{% endif %}</button>
       </form>
     </section>
   </div>

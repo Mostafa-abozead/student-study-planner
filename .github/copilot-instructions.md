@@ -2,10 +2,10 @@
 
 ## Project scope and structure
 
-- Keep work within the approved Student Study Planner coursework scope; the current checkpoint is Milestone B.
-- The application uses Flask/Jinja2, SQLAlchemy, and PostgreSQL. Preserve the application factory, blueprint, model, and validation patterns.
-- `app/` contains the application; `tests/` contains pytest tests; `submission/milestone-b/` contains the checkpoint report and evidence.
-- `docs/project-specification.pdf` is the requirements source. Archived Milestone A and historical test records are not current deployment evidence.
+- Keep work within the approved Student Study Planner coursework scope; Milestone B is closed and immutable, and current work is Milestone C.
+- The application uses Flask/Jinja2, SQLAlchemy, and PostgreSQL. Preserve the application factory, blueprint, model, and validation patterns; preserve current behavior and existing AWS resources.
+- `app/` contains the application; `tests/` contains pytest tests; `submission/milestone-b/` contains the accepted, immutable Milestone B package; `submission/milestone-c/` is the current tracking workspace and belongs for new Milestone C evidence.
+- `docs/project-specification.pdf` is the requirements source. Archived Milestone A, historical test records, and archived AWS audits/runbooks/diagrams are historical, not current-state proof; verify AWS state live before documenting it.
 - Do not add unapproved features, dependencies, services, or change task behavior.
 
 ## Coding and verification
@@ -19,5 +19,5 @@
 
 - Never read, print, copy, or package `.env`, `.aws`, credentials, tokens, passwords, private keys, or other secrets. Use `.env.example` only as a placeholder.
 - Never run `docker compose down -v` or delete database records, volumes, or evidence without explicit approval.
-- Do not use AWS APIs or Console, change IAM/network/security settings, create or alter cloud resources, or incur cloud costs without explicit approval.
+- Do not use AWS APIs or Console, run Docker/AWS commands that create, delete, or modify cloud resources, change IAM/network/security settings, or incur cloud costs without explicit approval.
 - Preserve user changes. Do not stage, commit, push, merge, or create branches without explicit approval.
