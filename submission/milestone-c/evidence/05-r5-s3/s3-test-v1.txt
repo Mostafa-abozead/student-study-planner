@@ -1,0 +1,3 @@
+CSE363 S3 Attachment Test
+Version: 1
+Purpose: Verify upload, download, and S3 versioning.

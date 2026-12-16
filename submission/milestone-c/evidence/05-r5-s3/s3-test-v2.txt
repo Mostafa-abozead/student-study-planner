@@ -1,0 +1,3 @@
+CSE363 S3 Attachment Test
+Version: 2
+Purpose: Verify that replacing an attachment preserves the previous S3 object version.
