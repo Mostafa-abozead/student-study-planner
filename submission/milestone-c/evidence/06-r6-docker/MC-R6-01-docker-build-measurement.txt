@@ -1,0 +1,266 @@
+MC-R6-01 — Docker build time and dependency-layer caching measurement
+======================================================================
+
+Task: R6.1 — Measure Docker build time and dependency-layer caching
+Requirement reference: R6 — Docker: complete multi-container solution
+  ("Implement and explain TWO image/runtime quality improvements ... and
+  provide one measured comparison"); dependency-layer caching is one of the
+  two tracked improvements.
+Evidence status: CAPTURED — pending review. Not yet verified or accepted.
+Measurement date: 2026-12-16 (local timezone +0200)
+Repository: /data/Projects/Web/Student-Study-Planner
+Scope: measurement-only. No repository files were modified, no containers
+  were started/stopped/recreated, no AWS resources were changed, and nothing
+  was committed or pushed during the measurement run.
+
+Labeling convention used in this file
+-------------------------------------
+[RECORDED EARLIER] = fact or value observed during the measurement session
+  and reported from that session; it is NOT written inside the saved log
+  files below.
+[CAPTURED NOW]     = command output captured at evidence-file creation time
+  (2026-12-16T21:47:55+02:00, read-only commands only).
+[FROM SAVED LOGS]  = verbatim lines or timing values stored in the saved
+  timing/log artifacts listed under "Source artifacts".
+
+1. Repository commit
+--------------------
+Measured commit: 9850601d737e2796aafb402b7e881d5e0eab1a69
+  ("Add S3 attachment test files for versioning verification")
+  [RECORDED EARLIER — commit checked with git rev-parse HEAD before the
+  builds were run]
+
+Current repository HEAD at evidence-file creation:
+  d54d85164c894efe99cdb1baf9a68343226feb52
+  ("Refactor code structure for improved readability and maintainability")
+  [CAPTURED NOW — git rev-parse HEAD]
+  Note: the diff 9850601d..d54d8516 adds only four untracked-now-committed
+  R7 evidence PNG files under submission/milestone-c/evidence/07-r7-aws-cli/.
+  Build inputs (Dockerfile, compose.yaml, .dockerignore, requirements.txt,
+  app/, run.py) are identical between the measured commit and current HEAD
+  [CAPTURED NOW — git diff --stat for those paths produced no output].
+
+2. Tool versions and platform
+-----------------------------
+[CAPTURED NOW — read-only version commands at evidence creation time]
+  $ docker --version
+  Docker version 29.10.1, build c48360f
+
+  $ docker compose version
+  Docker Compose version v5.8.1
+
+  Docker Engine server version (recorded during the measurement session):
+  ServerVersion=29.10.1  [RECORDED EARLIER]
+
+  Timing tool: GNU /usr/bin/time, invoked with -f 'elapsed_seconds=%e'
+  [RECORDED EARLIER — the timing command itself was not saved in a file]
+
+3. Exact build commands used
+----------------------------
+[RECORDED EARLIER — run from /data/Projects/Web/Student-Study-Planner]
+
+First build:
+  /usr/bin/time -f 'elapsed_seconds=%e' -o /tmp/opencode/r6_build1.time \
+    docker compose build web > /tmp/opencode/r6_build1.log 2>&1
+
+Second build (no repository files changed between builds):
+  /usr/bin/time -f 'elapsed_seconds=%e' -o /tmp/opencode/r6_build2.time \
+    docker compose build web > /tmp/opencode/r6_build2.log 2>&1
+
+Dockerfile steps being timed (from Dockerfile at measured commit):
+  FROM python:3.12-slim
+  COPY requirements.txt .
+  RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
+  RUN groupadd --system app && useradd --system --gid app --create-home app
+  COPY --chown=app:app app ./app
+  COPY --chown=app:app run.py .
+  USER app
+  EXPOSE 8000
+  CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "run:app"]
+
+Build target: web service from compose.yaml (build: .), producing image
+student-study-planner-web:latest.
+
+4. Measured elapsed times
+-------------------------
+[FROM SAVED LOGS — verbatim contents of the timing files]
+
+  /tmp/opencode/r6_build1.time:
+    elapsed_seconds=303.49
+
+  /tmp/opencode/r6_build2.time:
+    elapsed_seconds=1.99
+
+Recorded measurement summary:
+  First build  (`docker compose build web`):      303.49 seconds
+  Second build (`docker compose build web`, no
+    repository file changes):                       1.99 seconds
+
+Exit codes [RECORDED EARLIER]: both builds exited 0. The exit codes are not
+written inside the saved timing/log files.
+
+File mtimes [CAPTURED NOW — stat]:
+  /tmp/opencode/r6_build1.time  2026-12-16 21:44:27.735202619 +0200
+  /tmp/opencode/r6_build1.log   2026-12-16 21:44:27.731202548 +0200
+  /tmp/opencode/r6_build2.time  2026-12-16 21:44:34.377319984 +0200
+  /tmp/opencode/r6_build2.log   2026-12-16 21:44:34.368319826 +0200
+  (The first build was run earlier than these completion mtimes by its
+  303.49 s elapsed time; the logs contain no internal timestamps.)
+
+5. BuildKit log lines — first build
+-----------------------------------
+Source: /tmp/opencode/r6_build1.log (144 lines, 10,408 bytes)
+[FROM SAVED LOGS — selected verbatim lines; package download detail omitted]
+
+  Image student-study-planner-web Building
+  #1 [internal] load local bake definitions
+  #2 [internal] load build definition from Dockerfile
+  #3 [internal] load metadata for docker.io/library/python:3.12-slim
+  #3 DONE 1.5s
+  #4 [internal] load .dockerignore
+  #5 [internal] load build context
+  #6 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+  #6 DONE 0.0s
+  #7 [2/7] WORKDIR /app
+  #7 CACHED
+  #8 [3/7] COPY requirements.txt .
+  #8 DONE 0.0s
+  #9 [4/7] RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
+  #9 DONE 295.0s
+  #10 [5/7] RUN groupadd --system app && useradd --system --gid app --create-home app
+  #10 DONE 0.4s
+  #11 [6/7] COPY --chown=app:app app ./app
+  #11 DONE 0.1s
+  #12 [7/7] COPY --chown=app:app run.py .
+  #12 DONE 0.1s
+  #13 exporting to image
+  #13 DONE 5.7s
+  #14 resolving provenance for metadata file
+  #14 DONE 0.0s
+  Image student-study-planner-web Built
+
+Observation from the log: the dependency installation layer (#9, the
+`pip install` layer) ran fresh and completed in 295.0 seconds. Its log lines
+show package collection and downloads (for example botocore-1.45.1 17.7 MB,
+psycopg_binary-3.2.10 4.4 MB, sqlalchemy-2.0.59 3.5 MB, with reported rates
+around 0.4-0.5 MB/s for the largest wheels). WORKDIR /app was already CACHED
+even in this first timed build.
+
+6. BuildKit log lines — second build (unchanged files)
+------------------------------------------------------
+Source: /tmp/opencode/r6_build2.log (57 lines, 1,986 bytes)
+[FROM SAVED LOGS — verbatim]
+
+  Image student-study-planner-web Building
+  #1 [internal] load local bake definitions
+  #2 [internal] load build definition from Dockerfile
+  #3 [internal] load metadata for docker.io/library/python:3.12-slim
+  #3 DONE 1.2s
+  #4 [internal] load .dockerignore
+  #5 [internal] load build context
+  #6 [1/7] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+  #6 DONE 0.0s
+  #7 [2/7] WORKDIR /app
+  #7 CACHED
+  #8 [6/7] COPY --chown=app:app app ./app
+  #8 CACHED
+  #9 [5/7] RUN groupadd --system app && useradd --system --gid app --create-home app
+  #9 CACHED
+  #10 [3/7] COPY requirements.txt .
+  #10 CACHED
+  #11 [4/7] RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
+  #11 CACHED
+  #12 [7/7] COPY --chown=app:app run.py .
+  #12 CACHED
+  #13 exporting to image
+  #13 exporting layers done
+  #13 DONE 0.1s
+  #14 resolving provenance for metadata file
+  #14 DONE 0.0s
+  Image student-study-planner-web Built
+
+Conclusion from the second-build log:
+  - The requirements installation layer
+    (`RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt`)
+    was reported as CACHED.
+  - All six Dockerfile steps that produce layers/content
+    (WORKDIR /app, COPY requirements.txt ., pip install, groupadd/useradd,
+    COPY app ./app, COPY run.py .) were reported as CACHED.
+  - The only timed non-cached work was the base-image metadata check
+    (#3 DONE 1.2s) plus Compose/BuildKit startup and cached image export
+    (#13 DONE 0.1s).
+
+7. Resulting web image metadata
+-------------------------------
+[CAPTURED NOW — 2026-12-16T21:47:55+02:00, read-only command]
+
+  $ docker image inspect student-study-planner-web:latest \
+      --format '{{.Id}} {{.Size}} {{.Created}} {{.Architecture}} {{.Os}}'
+
+  sha256:6bf14be1d12d1c8bdfd483d898ce68fa56498675f97a9ad286151047ecfb99fc 320361607 2026-12-16T21:44:21.844377915+02:00 amd64 linux
+
+  Image ID:       sha256:6bf14be1d12d1c8bdfd483d898ce68fa56498675f97a9ad286151047ecfb99fc
+  Size:           320,361,607 bytes (Docker human-readable: 320MB;
+                  305.52 MiB)
+  Created:        2026-12-16T21:44:21.844377915+02:00
+  Platform:       linux/amd64
+
+  Additional context [RECORDED EARLIER]: before the timed builds, an earlier
+  student-study-planner-web:latest image (ID f44a578c8d55, displayed 259MB)
+  already existed locally. No Student Study Planner web/db container was
+  running before or during the measurement (docker ps showed only an
+  unrelated github-mcp-server container). The existing web image tag was
+  replaced by the build output; no container was started, stopped, or
+  recreated.
+
+8. Interpretation and limitations
+---------------------------------
+This is an observation from one measurement session, not a controlled
+benchmark.
+
+  - The first build was NOT a clean cold-cache build. A previous
+    student-study-planner-web:latest image and cached base layers existed
+    locally, and `WORKDIR /app` was already CACHED in the first timed build.
+    The dependency installation layer was not reused in the first timed
+    build and ran fresh, as shown by the saved BuildKit log. The available
+    artifacts do not independently establish the exact cache-invalidation
+    cause. (the first-build log shows boto3==1.45.1 and its dependencies
+    being downloaded fresh).
+  - No `--no-cache` or cleared-cache baseline was measured.
+  - The observed timing difference (303.49 s first timed build vs 1.99 s
+    unchanged rebuild) is an observation from this run only; it is not a
+    guaranteed performance improvement and should not be presented as a
+    controlled benchmark result.
+  - Dependency downloads dominated the first timed build: the pip install
+    layer alone took 295.0 s, with network rates around 0.4-0.5 MB/s for the
+    larger wheels. Network conditions are variable and were not controlled.
+  - The two builds ran minutes apart on the same host and Docker cache;
+    only the second build's full cache hit and the first build's fresh
+    dependency layer are directly supported by the saved logs.
+  - No runtime, health-check, container, or AWS behavior is evidenced by
+    this file; see the other R6 evidence items (MC-R6-02 through MC-R6-05)
+    for image-size comparison, runtime health/logs, recovery, and clean
+    deployment evidence.
+
+Conclusion supported by the recorded output:
+  In this run, repeating `docker compose build web` without changing
+  repository files reused all Dockerfile steps, including the requirements
+  installation layer, and completed in 1.99 s compared with 303.49 s for the
+  first timed build in which the dependency installation layer ran for
+  295.0 s.
+
+9. Source artifacts
+-------------------
+Saved temporary artifacts inspected for this evidence file (outside the
+repository, not committed):
+
+  /tmp/opencode/r6_build1.time  23 bytes    sha256 a2d2218ea90086fc57e94a7a5a7057f0b6c2e919f604fc7893ff5311bda6f043
+  /tmp/opencode/r6_build1.log   10,408 bytes sha256 d50b5d7438b51ef9fc137b1a6dad65eea0925339100c73c4ad720ce12d3a4cbf
+  /tmp/opencode/r6_build2.time  21 bytes    sha256 26dc6b6f10d3e2aaa36fa478ef80831e594d181ede023c0af0b0b2cb1089696f
+  /tmp/opencode/r6_build2.log   1,986 bytes  sha256 5a99bc185099c8d7d44b9eca93e57ef14628d15fc4f9727d333d168819b665b4
+
+Secret scan performed on both saved logs before creating this file found no
+lines containing password/secret/token/credential/aws_access/aws_secret
+terms; the logs contain only Compose/BuildKit step lines and pip package
+installation output. No environment variable values, credentials, or
+secrets are included in this evidence file.
