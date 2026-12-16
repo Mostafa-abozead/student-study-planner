@@ -10,13 +10,21 @@
 
 - Flask with server-rendered Jinja2, SQLAlchemy, and PostgreSQL.
 - Create, list, filter (course/status/priority), retrieve, edit, status-update, and confirm-then-POST-delete tasks.
-- Task fields are title, course, description, due date, priority, and status. Study-document uploads and S3 integration are not implemented.
+- Task fields are title, course, description, due date, priority, and status, plus optional one-to-one S3 attachment metadata in `TaskAttachment` (object key, original filename, content type, size).
+- S3 task attachments are implemented in `app/storage.py` and the attachment routes:
+  - Upload validates filename extension and client-declared multipart MIME type against a fixed allowlist, defaults to a 5 MB configurable limit, stores bytes at the stable key `tasks/<task_id>/attachment` using `PutObject`, and records metadata in PostgreSQL via `TaskAttachment`.
+  - Download responds with a redirect to a short-lived presigned GET URL (300-second default; 604800-second maximum).
+  - S3 configuration (`S3_BUCKET_NAME`, `AWS_REGION`, `S3_PRESIGN_EXPIRES_SECONDS`, `S3_MAX_UPLOAD_BYTES`) is optional at startup; task workflows continue when it is unset, and attachment actions return a clear configuration error.
+  - S3 clients use the boto3 default credential provider chain; no static access keys are read from application configuration and no public ACL is set on upload.
+  - Replacing an attachment overwrites the same key; the application never calls S3 deletion APIs, and deleting a task removes attachment metadata only (S3 objects and versions are retained).
+  - The application has no authentication; anyone who can reach a task detail page can access that task's attachment upload/download actions.
 - Do not add unapproved features, frameworks, services, or change business behavior without an explicit request.
 
 ## Project structure and architecture
 
-- `app/`: application factory, routes, models, validation, templates, and static assets.
-- `tests/`: pytest suite; test fixtures use in-memory SQLite.
+- `app/`: application factory, routes, models, validation, S3 attachment storage, templates, and static assets.
+- `tests/`: pytest suite; test fixtures use in-memory SQLite; `tests/test_attachments.py` uses a fake S3 client for unit-level attachment tests.
+- `scripts/aws/inspect-resources.sh`: read-only AWS CLI inventory script (EC2 instances, EBS volumes/snapshots, S3 versioning and public-access settings); uses the default credential chain.
 - `Dockerfile`, `compose.yaml`: local Flask/Gunicorn `web` and PostgreSQL `db`.
 - `compose.ec2.yaml`: separate EC2 configuration override; its presence does not prove deployment.
 - `docs/archive/`: Milestone A and historical testing records; do not modify or move them.

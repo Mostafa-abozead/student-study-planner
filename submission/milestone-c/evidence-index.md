@@ -1,248 +1,258 @@
 # Milestone C evidence index
 
-**Workspace tasks:** C0.1 (workspace creation); C0.2 (requirement coverage); C1.1 (read-only AWS inventory and R1–R4 evidence review); C2.1 (S3 integration reconnaissance, accepted); C2.2 (S3 attachment design decisions)  
-**Workspace created:** 2026-12-16  
-**Status:** Planning and tracking index only. No Milestone C evidence has been captured or verified yet. C1.1 live AWS inspection was blocked by missing credentials; see the C1.1 review below and `evidence/00-baseline/C1.1-aws-readonly-inventory.md`. C2.1 reconnaissance was accepted and C2.2 documented the approved MVP S3 attachment design in `evidence/05-r5-s3/C2.2-s3-attachment-design.md`; no S3 feature or evidence exists yet.
+**Workspace tasks:** C0.1 (workspace creation); C0.2 (requirement coverage); C1.1 (read-only AWS inventory and R1–R4 evidence review); C2.1 (S3 integration reconnaissance, accepted); C2.2 (S3 attachment design decisions); tracking reconciliation (2026-12-16)
+**Workspace created:** 2026-12-16
+**Status:** Tracking index only. Evidence files exist for R1–R8, but **no item is marked `VERIFIED_AND_RECORDED`**. Nine R6 PNG files and nine R8 PNG files are currently untracked local files. No test is marked PASS. This index records the actual files present in the repository and the gaps that remain; it does not independently verify runtime claims.
 
-This index tracks the planned Milestone C evidence for requirements R1–R8, the test-case coverage requirements, and the three required research decisions. The filenames below are **planned**; they do not exist until captured and reviewed. Explanatory requirements may be recorded in the report or test records rather than new screenshots. Do not treat this index, the Milestone B package, or archived AWS documents as current-state proof.
+This index tracks Milestone C evidence for requirements R1–R8, the T1–T8 test-case requirements, and the three required research decisions. Filenames below are the **actual files currently present**; where a file is absent, the gap is stated rather than a planned filename being shown as existing. Explanatory requirements may be recorded in the report or test records rather than new screenshots. Do not treat this index, the Milestone B package, or archived AWS documents as current-state proof.
 
-## Status values
+## Provenance and status values
+
+Three kinds of information are distinguished throughout:
+
+- **Independently verified repository artifacts:** file presence, Git tracking status, code/configuration contents, script permissions, and file checksum checks performed by read-only inspection. This does not verify runtime behavior.
+- **Captured evidence (pending review):** screenshots, logs, measurement files, and docs that exist in the workspace; their existence was checked, but their contents and claims have not been independently accepted or marked verified. Where a capture was not opened during reconciliation, its content description is inferred from its filename and remains unverified.
+- **Operator-reported runtime results:** results visible in screenshots or reported from console/EC2-host sessions. These are not independently rerun and are not evidence of a test PASS by themselves.
 
 | Status | Meaning |
 |---|---|
-| `PENDING_REVALIDATION` | Earlier work or artifacts are reported to exist, but current state and/or raw evidence have not been reviewed and freshly verified. |
-| `PENDING_IMPLEMENTATION` | The required capability, integration, or script is missing. |
-| `PENDING_CAPTURE` | Implementation or prior work may exist, but the required evidence or documentation has not yet been captured and recorded. |
-| `VERIFIED_AND_RECORDED` | Actual, current evidence exists, has been reviewed, and is linked/recorded here. |
+| `CAPTURED_PENDING_REVIEW` | An evidence file exists in the workspace (tracked unless labeled untracked), but it has not been reviewed/accepted as verified evidence. |
+| `PENDING_REVALIDATION` | Earlier work or artifacts are reported to exist, but current state or raw evidence has not been freshly verified. |
+| `PENDING_IMPLEMENTATION` | The required capability, integration, script, or document is missing. |
+| `PENDING_CAPTURE` | Implementation or prior work may exist, but the required evidence or documentation has not been captured and recorded. |
+| `VERIFIED_AND_RECORDED` | Actual current evidence exists, has been reviewed, and is linked/recorded as accepted. |
 
-**Current verified count:** 0. Nothing is marked `VERIFIED_AND_RECORDED` until its actual evidence is reviewed.
+**Current verified count:** 0. Nothing is marked `VERIFIED_AND_RECORDED` until reviewed and accepted.
 
-## Previously performed work versus fresh Milestone C evidence
+**Public IP note:** captured screenshots show different EC2 public IPv4 addresses for the same instance ID (`3.238.89.157` in R1/R5/R6-02/R6-03/R7 and `3.218.143.114` in R6-04). Public IPv4 addresses can change after an EC2 stop/start; no single address should be treated as permanent in the report.
 
-| Area | Previously reported work (not current proof) | Fresh Milestone C evidence |
-|---|---|---|
-| R1 EC2 | Previously deployed and tested. | None captured. Current instance state and public endpoint require live revalidation; bootstrap/installation steps and AMI/instance-type rationale are pending report tracking. |
-| R2 VPC/network | Resources were created and network tests were reported successful previously. | None organized or reviewed. Raw test evidence must be organized and checked. |
-| R3 IAM | `LabInstanceProfile`/`LabRole` were inspected; an IAM policy read was denied. | None reviewed. Permission matrix and allowed/denied evidence remain to be captured/checked. |
-| R4 EBS | Data volume, persistence, EC2 stop/start, snapshot, and restore database test were successfully performed in previous sessions. | None organized or reviewed. Revalidate existing resources and organize available evidence; do not recreate resources. Storage-layer explanation (container writable storage vs Docker volume vs EBS-backed storage) pending. |
-| R5 S3 | Not implemented; application S3 integration is missing. | None exists. |
-| R6 Docker | `Dockerfile` and Compose already contain useful improvements. | Two tracked improvements (non-root execution; dependency-layer caching), clean deployment, measured comparison, build/logs/troubleshooting/restart-recreation evidence are missing. Evaluate existing improvements; do not assume new Docker changes are necessary. |
-| R7 AWS CLI | No project-specific reusable operations script exists. | None exists. At least three meaningful operations across at least two AWS services and the CLI-versus-Console explanation remain pending. |
-| R8 Operations | No consolidated Milestone C operations package exists. | EC2 status/metrics or CloudWatch metrics, Docker health/status, relevant service logs, failure/recovery evidence, consolidated cost analysis, and tested cleanup checklist remain to be completed. |
+## Baseline (`evidence/00-baseline/`)
 
-Archived AWS descriptions, audits, runbooks, screenshots, and Milestone B evidence are historical or point-in-time records. They are not live Milestone C verification.
-
-## C2.1–C2.2 S3 attachment design (2026-12-16)
-
-- **C2.1 — S3 integration reconnaissance:** accepted. The read-only review of the current local working tree identified the existing task model/routes/templates/config/tests/Compose setup and the absence of boto3, attachment routes, attachment metadata, or S3 configuration. No files were changed in C2.1.
-- **C2.2 — S3 attachment design decisions:** documented in `evidence/05-r5-s3/C2.2-s3-attachment-design.md`. The approved MVP design is a separate one-to-one `TaskAttachment` metadata table (metadata only in PostgreSQL; stable key `tasks/<task_id>/attachment`; short-lived presigned GET URLs with 300-second default; provisional 5 MB configurable upload limit; boto3 default credential chain/EC2 instance role; Block Public Access enabled with no public ACLs; task deletion removes metadata only and retains S3 objects/versions; optional S3 configuration at startup; no application authentication documented as an MVP security limitation).
-- **Unresolved prerequisites:** bucket name/region selection; bucket existence, versioning, and Block Public Access verification; `LabInstanceProfile` `s3:PutObject`/`s3:GetObject` verification; boto3 credential access from inside the EC2 `web` container; final upload file-type policy.
-- **Evidence status:** documentation only. No application/infrastructure changes and no R5 evidence captured; R5 remains `PENDING_IMPLEMENTATION`.
-
-## C1.1 read-only AWS inventory review (2026-12-16)
-
-**Result:** `BLOCKED`. The read-only check `aws sts get-caller-identity --region us-east-1 --output json` failed with `NoCredentials` (exit code 253). No authenticated AWS API calls were made, so identity/region, EC2, VPC, IAM profile association, EBS, snapshot/restore resources, and the current application endpoint could not be inspected. No AWS resource state is claimed or changed. Full blocker record and safe manual commands are in `evidence/00-baseline/C1.1-aws-readonly-inventory.md`.
-
-**Classification values:** `VERIFIED` = current Milestone C evidence captured and inspected (none); `MISSING` = no evidence artifact exists; `STALE` = only older historical/point-in-time evidence exists; `BLOCKED` = current verification/capture requires live AWS access that failed with `NoCredentials`.
-
-### R1 classification
-
-| Evidence item / tracking location | Classification | Reason |
-|---|---|---|
-| `evidence/01-r1-ec2/MC-R1-01-ec2-instance-details.png` | `STALE` | Only the older Milestone B point-in-time instance-details screenshot exists; no current Milestone C capture; live revalidation blocked. |
-| `evidence/01-r1-ec2/MC-R1-02-ec2-status-checks.png` | `BLOCKED` | Live EC2 status checks require authenticated API access; `NoCredentials`; no capture exists. |
-| `evidence/01-r1-ec2/MC-R1-03-public-app-health.png` | `BLOCKED` | Current public IP cannot be resolved live and old public IPs must not be assumed valid; no capture exists. |
-| `evidence/01-r1-ec2/MC-R1-04-public-task-workflow.png` | `BLOCKED` | Deployed EC2 workflow requires the live reachable endpoint; `NoCredentials` prevented verification; no capture exists. |
-| `report/` — R1 bootstrap and server installation steps | `MISSING` | No report/test-record entry exists; live bootstrap state cannot be verified while AWS access is blocked. |
-| `report/` — R1 AMI and instance type selection rationale | `MISSING` | No report entry exists; current AMI/instance type cannot be observed while AWS access is blocked. |
-
-### R2 classification
-
-| Evidence item / tracking location | Classification | Reason |
-|---|---|---|
-| `evidence/02-r2-network/MC-R2-01-vpc-and-subnets.png` | `STALE` | Older Milestone B point-in-time VPC/subnet screenshots exist; no current Milestone C capture; live revalidation blocked. |
-| `evidence/02-r2-network/MC-R2-02-public-route-to-igw.png` | `STALE` | Older Milestone B point-in-time public route screenshot exists; no current capture; live revalidation blocked. |
-| `evidence/02-r2-network/MC-R2-03-private-route-local-only.png` | `STALE` | Older Milestone B point-in-time private route screenshot exists; no current capture; live revalidation blocked. |
-| `evidence/02-r2-network/MC-R2-04-security-group-inbound.png` | `STALE` | Older Milestone B point-in-time security-group screenshot exists; no current capture; live revalidation blocked. |
-| `evidence/02-r2-network/MC-R2-05-allowed-http-test.txt` | `MISSING` | No raw allowed-http test record exists in the workspace; prior reported success is not current evidence; live revalidation blocked. |
-| `evidence/02-r2-network/MC-R2-06-blocked-db-test.txt` | `MISSING` | No raw blocked-database test record exists in the workspace; prior reported success is not current evidence; live revalidation blocked. |
-| `evidence/02-r2-network/MC-R2-07-blocked-ssh-test.txt` | `MISSING` | No raw blocked-SSH test record exists in the workspace; prior reported success is not current evidence; live revalidation blocked. |
-
-### R3 classification
-
-| Evidence item / tracking location | Classification | Reason |
-|---|---|---|
-| `evidence/03-r3-iam/MC-R3-01-instance-profile.png` | `STALE` | Historical archive records refer to `LabInstanceProfile`/`LabRole`, but no current Milestone C screenshot exists and live association cannot be checked while AWS access is blocked. |
-| `evidence/03-r3-iam/MC-R3-02-sts-identity.txt` | `BLOCKED` | The read-only `sts get-caller-identity` attempt failed with `NoCredentials`; no identity evidence captured. |
-| `evidence/03-r3-iam/MC-R3-03-allowed-action.txt` | `BLOCKED` | Live allowed-action testing requires authenticated AWS access; `NoCredentials`; no capture exists. |
-| `evidence/03-r3-iam/MC-R3-04-denied-action.txt` | `BLOCKED` | Live denied-action/restriction testing requires authenticated AWS access; prior reported denial is not current evidence. Restricted policies were not requested. |
-| `evidence/03-r3-iam/MC-R3-05-permission-matrix.md` | `MISSING` | No permission matrix document exists; live workload/S3 permission verification is blocked. |
-
-### R4 classification
-
-| Evidence item / tracking location | Classification | Reason |
-|---|---|---|
-| `evidence/04-r4-ebs/MC-R4-01-ebs-volume-attachment.png` | `BLOCKED` | Existing EBS resources must be reused and inspected live; `NoCredentials`; no Milestone C artifact exists. |
-| `evidence/04-r4-ebs/MC-R4-02-ebs-mount.txt` | `BLOCKED` | Mount state requires live instance/EBS inspection; `NoCredentials`; no Milestone C artifact exists. |
-| `evidence/04-r4-ebs/MC-R4-03-container-recreation-persistence.txt` | `BLOCKED` | Prior reported test cannot be revalidated or captured without AWS/instance access; no artifact exists. |
-| `evidence/04-r4-ebs/MC-R4-04-ec2-stop-start-persistence.txt` | `BLOCKED` | Prior reported stop/start test cannot be revalidated without AWS access; no artifact exists. Resources were not stopped or started. |
-| `evidence/04-r4-ebs/MC-R4-05-snapshot-status.png` | `BLOCKED` | Existing snapshot state requires live EBS API inspection; `NoCredentials`; no artifact exists. |
-| `evidence/04-r4-ebs/MC-R4-06-restore-volume-database-check.txt` | `BLOCKED` | Existing restore-test resources require live EBS/database inspection; `NoCredentials`; no artifact exists. |
-| `report/` — R4 storage-layer explanation | `MISSING` | No report/test-record explanation exists yet; conceptual explanation can be authored without AWS, but must match the actual observed architecture. |
+| Path | Git status | What it records | Status / note |
+|---|---|---|---|
+| `evidence/00-baseline/C1.1-aws-readonly-inventory.md` | tracked | C1.1 read-only inventory attempt blocked by `NoCredentials` (exit 253); classification and safe manual commands | Documentation of a blocker, not current AWS proof |
 
 ## R1 — EC2: cloud compute and application delivery
 
-**Initial requirement status:** `PENDING_REVALIDATION`  
-**Baseline note:** Previously deployed and tested. Current state and endpoint require live revalidation; no Milestone C evidence has been reviewed.
+### Captured evidence
 
-| Planned evidence / tracking location | What it must prove | Initial status |
-|---|---|---|
-| `evidence/01-r1-ec2/MC-R1-01-ec2-instance-details.png` | Live instance details: AMI, instance type, Region/AZ, state, subnet/network, IAM instance profile, security group, and public/private IP as applicable. | `PENDING_REVALIDATION` |
-| `evidence/01-r1-ec2/MC-R1-02-ec2-status-checks.png` | Live EC2 instance/system status checks and instance state. | `PENDING_REVALIDATION` |
-| `evidence/01-r1-ec2/MC-R1-03-public-app-health.png` | Public EC2 application endpoint `/health` reachable and returning HTTP 200, without exposing secrets. | `PENDING_REVALIDATION` |
-| `evidence/01-r1-ec2/MC-R1-04-public-task-workflow.png` | A user reaches the deployed EC2 application and completes a meaningful task workflow (for example, create/update/retrieve). | `PENDING_REVALIDATION` |
-| `report/` — R1 bootstrap and server installation steps (no new screenshot required) | Documented server installation/bootstrap steps used to prepare EC2 and run the Compose stack (for example, package/Docker installation, repository acquisition, environment configuration without secrets, and service startup), grounded in live/reviewed evidence. | `PENDING_CAPTURE` |
-| `report/` — R1 AMI and instance type selection rationale (no new screenshot required) | Documented AMI selection (base OS/support) and instance type/resource sizing rationale, with measured/estimated assumptions distinguished and Region/AZ stated. | `PENDING_CAPTURE` |
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/01-r1-ec2/MC-R1-01-ec2-instance-details.png` | tracked | Console details for instance `i-07cebb64a1b4a26b3` (running, `t3.small`, `us-east-1a`, `LabRole`, 3/3 status checks, VPC/subnet, public/private IP) | `CAPTURED_PENDING_REVIEW` |
+| `evidence/01-r1-ec2/MC-R1-02-ec2-status-checks.png` | tracked | EC2 status checks capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/01-r1-ec2/MC-R1-03-public-app-health.png` | tracked | Public application `/health` capture | `CAPTURED_PENDING_REVIEW` |
+
+### Verified repository facts and gaps
+
+- Public workflow capture `MC-R1-04` (user completes a create/update/retrieve workflow on the deployed app) **does not exist**; a deployed task detail page is visible in `MC-R5-05-s3-upload-success.png`, but that is an attachment capture, not an R1 workflow record.
+- Server bootstrap/installation steps and AMI/instance-type selection rationale are not yet documented in the final report/test record.
+- No independent live AWS revalidation was performed for this index.
 
 ## R2 — VPC and network isolation
 
-**Initial requirement status:** `PENDING_REVALIDATION`  
-**Baseline note:** Resources were created and network tests were reported successful previously. Raw test evidence must be organized and checked; no Milestone C evidence has been reviewed.
+### Captured evidence
 
-| Planned evidence file | What it must prove | Initial status |
-|---|---|---|
-| `evidence/02-r2-network/MC-R2-01-vpc-and-subnets.png` | Custom VPC, public subnet, private subnet, CIDR ranges, AZ placement, and public-IP assignment settings. | `PENDING_REVALIDATION` |
-| `evidence/02-r2-network/MC-R2-02-public-route-to-igw.png` | Public route table has the local route and `0.0.0.0/0` to the Internet Gateway, associated with the public subnet. | `PENDING_REVALIDATION` |
-| `evidence/02-r2-network/MC-R2-03-private-route-local-only.png` | Private route table has local routing only, no IGW/NAT route, and is associated with the private subnet. | `PENDING_REVALIDATION` |
-| `evidence/02-r2-network/MC-R2-04-security-group-inbound.png` | Security group inbound rules allow only necessary ports/sources (for example, HTTP and restricted admin access) and have no inbound database port 5432 rule. | `PENDING_REVALIDATION` |
-| `evidence/02-r2-network/MC-R2-05-allowed-http-test.txt` | Allowed-path test with command/steps, expected result, and actual result (for example, public browser/HTTP access to the application). | `PENDING_REVALIDATION` |
-| `evidence/02-r2-network/MC-R2-06-blocked-db-test.txt` | Blocked-path test showing an external connection attempt to the database port fails, with command, expected result, and actual result. | `PENDING_REVALIDATION` |
-| `evidence/02-r2-network/MC-R2-07-blocked-ssh-test.txt` | Blocked-path test showing SSH from an unauthorized source fails/times out, with command, expected result, and actual result. | `PENDING_REVALIDATION` |
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/02-r2-network/MC-R2-01-vpc-details.png` | tracked | VPC details | `CAPTURED_PENDING_REVIEW` |
+| `evidence/02-r2-network/MC-R2-02-subnets.png` | tracked | Public subnet `student-study-planner-public-subnet` (`10.20.1.0/24`, `us-east-1a`, public route table) | `CAPTURED_PENDING_REVIEW` |
+| `evidence/02-r2-network/MC-R2-02-subnets2.png` | tracked | Private subnet `student-study-planner-private-subnet` (`10.20.2.0/24`, `us-east-1a`, private route table) | `CAPTURED_PENDING_REVIEW` |
+| `evidence/02-r2-network/MC-R2-03-route-tables.png` | tracked | Public route table routes (`0.0.0.0/0` → Internet Gateway and local) | `CAPTURED_PENDING_REVIEW` |
+| `evidence/02-r2-network/MC-R2-03-route-tables2.png` | tracked | Private route table routes (local route only) | `CAPTURED_PENDING_REVIEW` |
+| `evidence/02-r2-network/MC-R2-04-security-group.png` | tracked | Security group inbound rules (SSH and HTTP; no port 5432 rule) | `CAPTURED_PENDING_REVIEW` |
+
+### Gaps
+
+- **Blocked-path and allowed-path test records are absent:** no allowed-HTTP test, blocked-database test, or blocked-SSH test file exists. Configuration screenshots do not replace these tests.
+- Test records must include command/steps, expected result, actual result, date, and outcome.
 
 ## R3 — IAM and access control
 
-**Initial requirement status:** `PENDING_REVALIDATION`  
-**Baseline note:** `LabInstanceProfile`/`LabRole` were inspected and an IAM policy read was denied. The permission matrix and allowed/denied evidence remain to be captured/checked; no Milestone C evidence has been reviewed.
+### Captured evidence
 
-| Planned evidence file | What it must prove | Initial status |
-|---|---|---|
-| `evidence/03-r3-iam/MC-R3-01-instance-profile.png` | The EC2 instance is associated with the expected instance profile/role, verified live. | `PENDING_REVALIDATION` |
-| `evidence/03-r3-iam/MC-R3-02-sts-identity.txt` | STS caller identity/role used for authorized operations, with sensitive values redacted and no credentials shown. | `PENDING_REVALIDATION` |
-| `evidence/03-r3-iam/MC-R3-03-allowed-action.txt` | A permitted action succeeds, with the exact command/context, expected result, and actual result. | `PENDING_CAPTURE` |
-| `evidence/03-r3-iam/MC-R3-04-denied-action.txt` | A denied action fails as expected under least-privilege testing or an equivalent documented restriction test, with command/context, expected result, and actual result. | `PENDING_CAPTURE` |
-| `evidence/03-r3-iam/MC-R3-05-permission-matrix.md` | Permission matrix for team operations, the EC2 workload, and S3 access; least-privilege rationale; why roles are preferred over embedded access keys; references to allowed/denied evidence. | `PENDING_CAPTURE` |
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/03-r3-iam/MC-R3-01-instance-role.png` | tracked | Instance/role capture | `CAPTURED_PENDING_REVIEW`; **byte-identical to `MC-R3-02`** (same SHA-256) |
+| `evidence/03-r3-iam/MC-R3-02-role-permissions.png` | tracked | Filename implies role permissions | `CAPTURED_PENDING_REVIEW`; **duplicate of `MC-R3-01`**, not distinct permissions evidence |
+| `evidence/03-r3-iam/MC-R3-03-policy-details.png` | tracked | Filename implies policy details | `CAPTURED_PENDING_REVIEW`; image shows the global IAM Policies list, not a role policy or permission detail |
+
+### Gaps
+
+- No `sts get-caller-identity` identity record.
+- No demonstrated allowed action or denied action under least-privilege/restriction testing.
+- No permission matrix document.
+- R3 evidence must not be presented as complete; the duplicate and mislabeled captures need replacement or explicit clarification.
 
 ## R4 — EBS: persistent block storage and recovery
 
-**Initial requirement status:** `PENDING_REVALIDATION`  
-**Baseline note:** Data volume, persistence, EC2 stop/start, snapshot, and restore database test were successfully performed in previous sessions. Do not recreate these resources; revalidate existing resource state and organize the available evidence. No Milestone C evidence has been reviewed.
+### Captured evidence
 
-| Planned evidence file | What it must prove | Initial status |
-|---|---|---|
-| `evidence/04-r4-ebs/MC-R4-01-ebs-volume-attachment.png` | Separate EBS data volume attached to the EC2 instance in the same Availability Zone, with size, type, device, and state. | `PENDING_REVALIDATION` |
-| `evidence/04-r4-ebs/MC-R4-02-ebs-mount.txt` | The volume is formatted and mounted at the documented mount point, with device/mount confirmation and no unintended root-volume fallback. | `PENDING_REVALIDATION` |
-| `evidence/04-r4-ebs/MC-R4-03-container-recreation-persistence.txt` | A saved record/file remains available after container recreation using the EBS-backed persistent data location. | `PENDING_REVALIDATION` |
-| `evidence/04-r4-ebs/MC-R4-04-ec2-stop-start-persistence.txt` | Data remains available and mounted after EC2 stop/start and container restart. | `PENDING_REVALIDATION` |
-| `evidence/04-r4-ebs/MC-R4-05-snapshot-status.png` | EBS snapshot of the data volume exists and shows completed/available status with identifying details. | `PENDING_REVALIDATION` |
-| `evidence/04-r4-ebs/MC-R4-06-restore-volume-database-check.txt` | Restore from snapshot to a new volume succeeds and a sample record/file/database check verifies recovered data. | `PENDING_REVALIDATION` |
-| `report/` — R4 storage-layer explanation (no new screenshot required) | Explain the difference between (1) container writable storage (ephemeral layer tied to the container lifecycle and lost when that container is recreated), (2) Docker volumes (host-managed persistent storage that survives container recreation but normally lives on the Docker host's filesystem), and (3) EBS-backed persistent storage (a separate network-attached block volume outside the instance root volume's lifecycle, used for PostgreSQL via the `compose.ec2.yaml` bind mount, persistent across EC2 stop/start and snapshot/restore). | `PENDING_CAPTURE` |
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/04-r4-ebs/MC-R4-01-original-volume.png` | tracked | Original data volume capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/04-r4-ebs/MC-R4-02-snapshot-completed.png` | tracked | Snapshot completed capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/04-r4-ebs/MC-R4-03-restored-volume.png` | tracked | Restored volume capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/04-r4-ebs/MC-R4-04-restore-mount.png` | tracked | Restore mount capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/04-r4-ebs/MC-R4-05-database-restore.png` | tracked | Restore-test database check (`tasks` row `EBS-PERSISTENCE-TEST`) | `CAPTURED_PENDING_REVIEW` |
+
+### Gaps
+
+- No EC2 stop/start persistence evidence.
+- No container-recreation persistence capture in this folder; the only related capture is `evidence/06-r6-docker/MC-R6-07-db-recreation-persistence.png` and should be cross-referenced rather than duplicated.
+- Storage-layer explanation (container writable layer vs Docker volume vs EBS-backed bind mount) is still pending in the report/test record.
 
 ## R5 — S3: object storage, versioning, and protected sharing
 
-**Initial requirement status:** `PENDING_IMPLEMENTATION`  
-**Baseline note:** Not implemented. Application S3 integration is missing; no bucket or attachment workflow is claimed. The approved MVP design decisions and unresolved prerequisites are recorded in `evidence/05-r5-s3/C2.2-s3-attachment-design.md` (C2.2); design documentation is not implementation or evidence.
+### Verified implementation (repository artifacts, not evidence)
 
-| Planned evidence file | What it must prove | Initial status |
-|---|---|---|
-| `evidence/05-r5-s3/MC-R5-01-private-bucket-settings.png` | Bucket exists with Block Public Access enabled (and relevant ownership/encryption settings) for the defined storage use case. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-02-versioning-enabled.png` | Bucket versioning is enabled. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-03-object-upload.txt` | An object is uploaded to the bucket, with command/result evidence and no secrets. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-04-object-versions.txt` | Version history demonstrates at least one prior version after the object is changed/overwritten. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-05-authorized-download.txt` | Controlled authorized access (presigned URL or role-authorized application access) retrieves the object successfully. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-06-restricted-download.txt` | Unauthorized/public direct object access is denied/restricted. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-07-task-attachment-upload.png` | Application workflow uploads a task attachment to S3 and records the association. | `PENDING_IMPLEMENTATION` |
-| `evidence/05-r5-s3/MC-R5-08-task-attachment-download.png` | Application workflow retrieves/downloads the task attachment through controlled access. | `PENDING_IMPLEMENTATION` |
+The S3 attachment feature is implemented in the current repository:
+
+- `app/storage.py`: boto3 client using the default credential provider chain; upload (`PutObject`), read (`GetObject`), replacement restore, and presigned GET URL generation; no S3 delete calls.
+- `app/models.py`: one-to-one `TaskAttachment` metadata in PostgreSQL (`object_key`, `original_filename`, `content_type`, `size_bytes`, timestamps).
+- `app/routes.py`: `POST /tasks/<int:task_id>/attachments` and `GET /tasks/<int:task_id>/attachment`.
+- Validation: fixed extension/MIME allowlist, default 5 MB configurable limit, sanitized filenames.
+- Optional configuration: `S3_BUCKET_NAME`, `AWS_REGION`, `S3_PRESIGN_EXPIRES_SECONDS` (default 300, maximum 604800), `S3_MAX_UPLOAD_BYTES`; app runs without S3 configured.
+- `requirements.txt` includes `boto3==1.45.1`; `.env.example` and `compose.yaml` include S3 settings.
+- `tests/test_attachments.py` exists (32 unit tests with a fake S3 client). These tests were not run for this index update; unit tests using SQLite/fakes are not PostgreSQL/S3 integration evidence.
+
+### Captured evidence — actual filenames and sequence
+
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/05-r5-s3/C2.2-s3-attachment-design.md` | tracked | Approved S3 attachment design decisions and prerequisites | Design documentation only |
+| `evidence/05-r5-s3/MC-R5-01-s3-bucket-created.png` | tracked | S3 bucket creation/configuration capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/05-r5-s3/MC-R5-02-s3-versioning-enabled.png` | tracked | Bucket versioning enabled capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/05-r5-s3/MC-R5-03-s3-block-public-access.png` | tracked | Block Public Access configuration capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/05-r5-s3/MC-R5-05-s3-upload-success.png` | tracked | Deployed task page showing attachment metadata (upload) | `CAPTURED_PENDING_REVIEW`; operator-reported runtime result |
+| `evidence/05-r5-s3/MC-R5-06-s3-download-success.png` | tracked | Attachment download capture | `CAPTURED_PENDING_REVIEW`; operator-reported runtime result |
+| `evidence/05-r5-s3/MC-R5-07-s3-version-history.png` | tracked | S3 version listing output showing two versions for `tasks/1/attachment` and "previous S3 version is preserved" | `CAPTURED_PENDING_REVIEW`; operator-reported runtime result, not a test PASS or accepted T4 result |
+| `evidence/05-r5-s3/s3-test-v1.txt` | tracked | Upload fixture text (`CSE363 S3 Attachment Test`, Version: 1) | **Test input fixture**, not a result |
+| `evidence/05-r5-s3/s3-test-v2.txt` | tracked | Upload fixture text (`CSE363 S3 Attachment Test`, Version: 2) | **Test input fixture**, not a result |
+
+Sequence correction: actual sequence is `MC-R5-01` bucket created, `MC-R5-02` versioning enabled, `MC-R5-03` Block Public Access, **no `MC-R5-04` file**, `MC-R5-05` upload, `MC-R5-06` download, `MC-R5-07` version history. Earlier planned filenames (for example private-bucket-settings/object-upload/restricted-download) do not exist and must not be cited.
+
+### Gaps
+
+- No dedicated **restricted/direct-access denial** evidence (for example, unauthenticated direct object access failing while Block Public Access is enabled).
+- No explicit presigned-URL capture or record (the download redirect/presigned mechanism is implemented and `MC-R5-06` is a download capture, but the controlled-access proof still needs a clear record).
+- Test record and report integration pending; the implementation's lack of application authentication is a documented limitation.
 
 ## R6 — Docker: complete multi-container solution
 
-**Initial requirement status:** `PENDING_REVALIDATION`  
-**Baseline note:** `Dockerfile` and Compose already contain useful improvements (slim Python base, dependency-layer caching, non-root execution, health checks, restart policy, internal-only database port, and the EC2 Compose override). Evaluate the existing improvements and complete measured comparison/evidence; do not assume new Docker changes are necessary. No Milestone C evidence has been reviewed.
+### Verified implementation (repository artifacts, not evidence)
 
-**Two image/runtime quality improvements explicitly tracked:**
+- `Dockerfile`: `python:3.12-slim` base, requirements-first dependency installation layer, non-root `app` user, Gunicorn 2 workers on port 8000.
+- `compose.yaml`: `web` + `db` services, health checks, `restart: unless-stopped`, PostgreSQL port 5432 unpublished, `postgres_data` named volume.
+- `compose.ec2.yaml`: EC2 override with EBS bind mount (`EBS_DATA_DIR`) and host port 80 (`!override`).
 
-| Tracked improvement | Existing implementation to evaluate | What must be evidenced | Initial status |
+### Captured evidence — actual filenames
+
+| Path | Git status | Recorded content | Status / gaps |
 |---|---|---|---|
-| Improvement 1 — non-root execution | `Dockerfile` creates the `app` user and runs the container as `USER app`. | Explanation of the security/runtime benefit and confirmation of the effective runtime user, recorded in the report/test record; no new screenshot required. | `PENDING_REVALIDATION` |
-| Improvement 2 — dependency-layer caching | `Dockerfile` copies `requirements.txt` and installs dependencies before copying application source. | Explanation of the build-caching benefit and at least one measured comparison (for example, image size and/or repeated build behavior) via MC-R6-01/MC-R6-02 or a report/test record. | `PENDING_CAPTURE` |
+| `evidence/06-r6-docker/MC-R6-01-docker-build-measurement.txt` | **tracked** (commit `d0166ee`) | Saved Docker build measurement: first timed `docker compose build web` 303.49 s, unchanged rebuild 1.99 s; BuildKit log lines; image metadata; explicit limitations (not a cold-cache build, no `--no-cache` baseline) | `CAPTURED_PENDING_REVIEW`; recorded measured commit `9850601`, current HEAD is now `d0166ee` |
+| `evidence/06-r6-docker/MC-R6-02-compose-health.png` | **untracked local file** | Compose service status/health and local `/health` output | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-03-non-root-user.png` | **untracked local file** | `docker compose exec web id` output (`uid=999(app) gid=999(app)`) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-04-ebs-bind-mount.png` | **untracked local file** | Container mount `/mnt/study-data/postgres` → `/var/lib/postgresql/data`; `findmnt` shows `/dev/nvme1n1` | `CAPTURED_PENDING_REVIEW`; untracked; screenshot shows public IP `3.218.143.114` |
+| `evidence/06-r6-docker/MC-R6-05-compose-network.png` | **untracked local file** | Compose network capture | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-06-service-logs.png` | **untracked local file** | Service logs capture | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-07-db-recreation-persistence.png` | **untracked local file** | Database recreation persistence capture | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-08-failure-detection.png` | **untracked local file** | Failure detection capture | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-09-service-recovery.png` | **untracked local file** | Service recovery capture | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/06-r6-docker/MC-R6-10-health-after-recovery.png` | **untracked local file** | Health after recovery capture | `CAPTURED_PENDING_REVIEW`; untracked |
 
-At least one measured comparison is required and must label measured results separately from estimates and opinions; MC-R6-02 is the planned measured image-size comparison.
+### Gaps
 
-**R6 coverage mapping:** build (MC-R6-01), logs/health/status (MC-R6-03), troubleshooting and restart/recreation (MC-R6-04), clean deployment from the documented repository (MC-R6-05). Explanatory material belongs in the report/test records; do not create new screenshots unless genuinely required.
-
-| Planned evidence / tracking location | What it must prove | Initial status |
-|---|---|---|
-| `evidence/06-r6-docker/MC-R6-01-docker-build-measurement.txt` | Recorded build measurement (commands, timing/layer/cache behavior) for the existing Dockerfile improvements, clearly labeling measured results. | `PENDING_CAPTURE` |
-| `evidence/06-r6-docker/MC-R6-02-image-size-comparison.txt` | Measured image-size comparison supporting at least one quality improvement, with honest comparison method and labels. | `PENDING_CAPTURE` |
-| `evidence/06-r6-docker/MC-R6-03-compose-health-and-logs.png` | Compose services running/healthy, health-check status, representative web/db logs, and service/network configuration evidence. | `PENDING_CAPTURE` |
-| `evidence/06-r6-docker/MC-R6-04-container-recovery-test.txt` | Troubleshooting, restart/recreation, and recovery test for a container crash/stop/health failure scenario, with diagnosis commands, recovery steps, and verified result. | `PENDING_CAPTURE` |
-| `evidence/06-r6-docker/MC-R6-05-clean-deployment.txt` | Evidence of a clean deployment from the documented repository (fresh build/start from clean state), with commands, expected vs actual results, health/status check, and any troubleshooting observed. | `PENDING_CAPTURE` |
-| `report/` — R6 Docker improvements and comparison (no new screenshot required) | Explanation of the two tracked improvements (non-root execution and dependency-layer caching), the measured comparison, and current remaining limitations; clearly distinguished from measured evidence. | `PENDING_CAPTURE` |
+- **Nine PNGs are currently untracked local files** (`MC-R6-02` through `MC-R6-10`); they must be reviewed and committed/packaged or otherwise handled before final submission.
+- No clean-deployment evidence from the documented repository (fresh build/start from a clean state).
+- No image-size comparison capture exists.
+- R6 explanation of the two tracked improvements (non-root execution; dependency-layer caching) and test record pending. `MC-R6-01` is a captured measurement, not an accepted result; its own limitations section states the first build was not a cold-cache controlled benchmark.
 
 ## R7 — AWS CLI and repeatable operations
 
-**Initial requirement status:** `PENDING_IMPLEMENTATION`  
-**Baseline note:** A project-specific reusable operations script is still missing. R7 still requires at least three meaningful CLI operations spanning at least two AWS services; the planned EC2, EBS, and S3 operations (MC-R7-02, MC-R7-03, MC-R7-04) satisfy this breadth once captured.
+### Verified implementation (repository artifact, not evidence)
 
-| Planned evidence / tracking location | What it must prove | Initial status |
-|---|---|---|
-| `evidence/07-r7-aws-cli/MC-R7-01-script-help.txt` | The reusable script exists, documents inputs/expected results/safe error handling, and prints help without exposing credentials. | `PENDING_IMPLEMENTATION` |
-| `evidence/07-r7-aws-cli/MC-R7-02-ec2-operation.txt` | Script executes a meaningful EC2 operation (for example, read-only describe/status) and produces a verifiable result. | `PENDING_IMPLEMENTATION` |
-| `evidence/07-r7-aws-cli/MC-R7-03-ebs-operation.txt` | Script executes a meaningful EBS operation (for example, volume/snapshot inspection) and produces a verifiable result. | `PENDING_IMPLEMENTATION` |
-| `evidence/07-r7-aws-cli/MC-R7-04-s3-operation.txt` | Script executes a meaningful S3 operation once S3 exists, with a verifiable result and safe error handling. | `PENDING_IMPLEMENTATION` |
-| `report/` — R7 AWS CLI versus Management Console explanation (no new screenshot required) | Explain at least one advantage and at least one limitation of AWS CLI compared with the AWS Management Console, and link the at least three meaningful CLI operations across at least two AWS services to their captured evidence. | `PENDING_CAPTURE` |
+`scripts/aws/inspect-resources.sh` is tracked and executable, uses the default credential chain, performs read-only EC2 instance, EBS volume/snapshot, and S3 versioning/Block Public Access operations, and includes help text, argument validation, and error handling.
+
+### Captured evidence
+
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/07-r7-aws-cli/MC-R7-01-aws-cli-help.png` | tracked | Script help output capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/07-r7-aws-cli/MC-R7-02-ec2-inventory.png` | tracked | Script output showing EC2 and EBS inventory (operator session on EC2 host) | `CAPTURED_PENDING_REVIEW`; operator-reported runtime result |
+| `evidence/07-r7-aws-cli/MC-R7-03-ebs-inventory.png` | tracked | Script EBS inventory capture | `CAPTURED_PENDING_REVIEW` |
+| `evidence/07-r7-aws-cli/MC-R7-04-s3-configuration.png` | tracked | Script S3 configuration capture | `CAPTURED_PENDING_REVIEW` |
+
+### Gaps
+
+- CLI-versus-Management-Console advantage/limitation explanation is pending in the report.
+- Test record (T7) pending.
 
 ## R8 — Operations, reliability, and cost awareness
 
-**Initial requirement status:** `PENDING_CAPTURE` for operations evidence and cost analysis; cleanup checklist testing remains `PENDING_IMPLEMENTATION`.  
-**Baseline note:** Failure/recovery evidence, consolidated cost analysis, and cleanup checklist remain to be completed.
+### Captured evidence — actual filenames
 
-**Required R8 observability coverage:**
+All nine PNGs below are **untracked local files** added to `evidence/08-r8-operations/` on 2026-12-16; none is committed. Content descriptions for files not opened during reconciliation are inferred from filenames and remain pending review.
 
-- **EC2 status/metrics or CloudWatch metrics (where accessible):** `MC-R8-01-ec2-status.png` — `PENDING_CAPTURE`; must show live EC2 status checks/metrics or accessible CloudWatch metric evidence.
-- **Docker health/status:** `MC-R8-02-docker-stats.txt` — `PENDING_CAPTURE`; must show Compose service health/status and stats (with `MC-R6-03-compose-health-and-logs.png` as supporting evidence).
-- **Relevant service logs:** `MC-R8-02-docker-stats.txt` and/or `MC-R6-03-compose-health-and-logs.png` — `PENDING_CAPTURE`; must include representative `web` and `db` service logs, with secrets excluded.
+| Path | Git status | Recorded content | Status / gaps |
+|---|---|---|---|
+| `evidence/08-r8-operations/MC-R8-01-ec2-status-checks.png` | **untracked local file** | Inspected: `aws ec2 describe-instance-status` output for instance `i-07cebb64a1b4a26b3` (state `running`, status `ok`); console shows public IP `3.218.143.114` | `CAPTURED_PENDING_REVIEW`; untracked; operator-reported runtime result |
+| `evidence/08-r8-operations/MC-R8-02-cloudwatch-cpu-metrics.png` | **untracked local file** | CloudWatch CPU metrics capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/08-r8-operations/MC-R8-03-docker-runtime-metrics.png` | **untracked local file** | Docker runtime metrics capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/08-r8-operations/MC-R8-04-compose-health-status.png` | **untracked local file** | Compose health/status capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/08-r8-operations/MC-R8-05-ebs-cost-inventory.png` | **untracked local file** | EBS cost-related inventory capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked; not a cost estimate table |
+| `evidence/08-r8-operations/MC-R8-06-ebs-snapshot-inventory.png` | **untracked local file** | EBS snapshot inventory capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/08-r8-operations/MC-R8-07-s3-versioning-status.png` | **untracked local file** | S3 versioning status capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/08-r8-operations/MC-R8-08-s3-block-public-access.png` | **untracked local file** | S3 Block Public Access capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
+| `evidence/08-r8-operations/MC-R8-09-s3-storage-inventory.png` | **untracked local file** | S3 storage inventory capture (per filename) | `CAPTURED_PENDING_REVIEW`; untracked |
 
-| Planned evidence file | What it must prove | Initial status |
-|---|---|---|
-| `evidence/08-r8-operations/MC-R8-01-ec2-status.png` | Live EC2 status checks/metrics or CloudWatch metrics where accessible. | `PENDING_CAPTURE` |
-| `evidence/08-r8-operations/MC-R8-02-docker-stats.txt` | Docker/Compose health and service status, stats, and relevant `web`/`db` service logs. | `PENDING_CAPTURE` |
-| `evidence/08-r8-operations/MC-R8-03-failure-diagnosis.txt` | A defined realistic failure scenario with diagnosis steps, commands, and actual observations. | `PENDING_CAPTURE` |
-| `evidence/08-r8-operations/MC-R8-04-recovery-result.txt` | Recovery steps, actual result, verification outcome, and pass/fail record. | `PENDING_CAPTURE` |
-| `evidence/08-r8-operations/MC-R8-05-cost-estimate.md` | Estimated-cost table covering EC2 runtime, EBS, S3, snapshots, and potentially chargeable network resources; assumptions and pricing region stated; estimates separated from measurements. | `PENDING_CAPTURE` |
-| `evidence/08-r8-operations/MC-R8-06-cleanup-checklist.md` | Potential hidden charges and a tested cleanup checklist, with no unapproved paid services or destructive actions. | `PENDING_IMPLEMENTATION` |
+### Gaps
 
-## T2 — Container cooperation requirement
+- No cost-estimate table file (no `MC-R8-05-cost-estimate.md`): no estimated-cost analysis with region, assumptions, or hidden-charge notes exists yet.
+- No tested cleanup-checklist file (no `MC-R8-06-cleanup-checklist.md`).
+- No R8 failure diagnosis/recovery record with pass/fail outcome (actual `MC-R8-03`/`MC-R8-04` filenames are runtime metrics and compose health captures; `MC-R6-08/09/10` remain the failure/recovery captures under R6).
+- No consolidated R8 test/operations record; all nine R8 PNGs are untracked and pending review.
 
-**Initial status:** `PENDING_CAPTURE`  
-**Required evidence:** In addition to Compose service health/status and representative logs, T2 explicitly requires evidence that the `web` and `db` services communicate successfully (for example, a DB-backed application request/query over the internal Compose network to `db:5432`, with port 5432 unpublished). Record the goal, input/steps, expected output, actual result, pass/fail outcome, date, and evidence reference in a test record/report; no new screenshot is required unless needed for clarity. Supporting planned evidence: `MC-R6-03-compose-health-and-logs.png`, `MC-R6-05-clean-deployment.txt`, and the T2 test record/report — all pending.
+## Research, report, and final deliverables
 
-## Research decisions and measurement
+- `evidence/09-research/` — only `.gitkeep`; no research evidence files.
+- `research/` — only `.gitkeep`; three decision documents and measurement summary pending.
+- `report/` — only `.gitkeep`; final report pending.
+- `final/` — only `.gitkeep`; final package/diagram/ZIP pending.
 
-**Initial research status:** `PENDING_CAPTURE` — all three decisions and the measurement summary remain pending. Each decision must include the decision question, at least two feasible alternatives, criteria, at least one reliable source, evidence labeled measured/estimated/opinion, choice and justification, and limitations. At least one decision must be supported by a small measurement or experiment; distinguish measured data from estimates and opinions.
+## T1–T8 test-case status
 
-| Planned document | What it must prove | Initial status |
-|---|---|---|
-| `research/decision-01-compute-choice.md` | Reasoned compute choice (for example, EC2 versus managed compute) with alternatives, criteria, sources, labeled evidence, justification, and limitations. | `PENDING_CAPTURE` |
-| `research/decision-02-storage-choice.md` | Reasoned storage choice (for example, EBS versus S3 for the application's data types) with alternatives, criteria, sources, labeled evidence, justification, and limitations. | `PENDING_CAPTURE` |
-| `research/decision-03-deployment-topology.md` | Reasoned deployment topology choice (for example, public/private placement or single EC2 Compose stack versus alternatives) with alternatives, criteria, sources, labeled evidence, justification, and limitations. | `PENDING_CAPTURE` |
-| `research/measurement-summary.md` | Small measurement/experiment supporting at least one decision, with repeatable method and clear separation of measured results, estimates, and opinions. | `PENDING_CAPTURE` |
+No test is marked PASS. Screenshot presence is not a test outcome. Each test record still needs the goal, input/steps, expected output, actual result, pass/fail outcome, date, and evidence reference.
 
-## Final deliverables tracking
+| Test | Current status | Existing captures | Missing |
+|---|---|---|---|
+| T1 — Reachability | `CAPTURED_PENDING_REVIEW` | `MC-R1-03` public health; `MC-R5-05` deployed task page | Public task workflow capture (`MC-R1-04`) and test record |
+| T2 — Container cooperation | `CAPTURED_PENDING_REVIEW` | `MC-R6-02`, `MC-R6-05`, `MC-R6-06` (two services, health/status, network, logs) | Test record with expected/actual/outcome |
+| T3 — Persistence | `CAPTURED_PENDING_REVIEW` | `MC-R6-07` DB recreation persistence | EC2 stop/start persistence (`MC-R4`), test record |
+| T4 — Storage protection | `CAPTURED_PENDING_REVIEW` | `MC-R5-01/02/03/05/06/07` | Restricted/direct-access denial evidence, presigned-URL record, test record |
+| T5 — Recovery | `CAPTURED_PENDING_REVIEW` | `MC-R4-01..05`, `MC-R6-08/09/10` | Consolidated recovery test record |
+| T6 — Security | `CAPTURED_PENDING_REVIEW` | `MC-R2-01..04`, `MC-R3-01..03` (R3 weak/duplicate) | Blocked-path network tests, IAM allowed/denied, permission matrix, test record |
+| T7 — Automation | `CAPTURED_PENDING_REVIEW` | `scripts/aws/inspect-resources.sh`, `MC-R7-01..04` | Test record, CLI-vs-Console explanation |
+| T8 — Operational failure | `CAPTURED_PENDING_REVIEW` | `MC-R6-08/09/10` | Diagnosis/recovery record with pass/fail, date, evidence references |
 
-The `report/` and `final/` directories are reserved for pending Milestone C deliverables. No report, PDF, or ZIP has been created in C0.1.
+## Remaining gaps summary
 
-- Final technical report (~5–10 pages) with required sections and appendices: pending.
-- Final AWS architecture diagram showing actual deployed resources and data flows: pending.
-- Final packaged submission/archive and organized README updates: pending.
-- Test-case evidence for T1–T8, cost analysis, references, individual contribution table, and AI-assistance declaration: pending.
-- Evidence review and status updates in this index: pending.
+1. R2 allowed/blocked path tests are missing.
+2. R3 IAM evidence is incomplete: duplicate `MC-R3-01`/`MC-R3-02`, mislabeled `MC-R3-03`, missing STS identity, allowed/denied action, and permission matrix.
+3. R5 restricted-access denial proof and explicit presigned-URL record are missing; test fixtures are not results.
+4. R8 cost estimate, tested cleanup checklist, failure diagnosis/recovery record, and consolidated operations record are missing; nine R8 PNG captures are untracked local files.
+5. R6 clean-deployment evidence is missing; nine R6 PNGs are untracked local files.
+6. R1 public workflow capture and R1 bootstrap/AMI rationale are missing.
+7. R4 EC2 stop/start persistence capture is missing.
+8. No T1–T8 test-record file exists; no research decision docs, final report, as-built Milestone C architecture diagram, references, contribution log, or AI declaration exist yet.
+
+## Previously performed work versus fresh evidence
+
+Archived AWS descriptions, audits, runbooks, screenshots, and Milestone B evidence are historical or point-in-time records, not live Milestone C verification. Previously reported persistence/stop-start/snapshot/restore and network tests from earlier sessions are not current proof unless represented by the actual files listed above and reviewed.
+
+## Revision history
+
+- C0.1–C0.2: workspace and initial requirement tracking created.
+- C1.1: local read-only AWS inventory blocked by `NoCredentials`; blocker record saved.
+- C2.1–C2.2: S3 attachment integration reconnaissance and design documented.
+- Later work: S3 attachments implemented with tests; R1–R7 evidence screenshots captured; `scripts/aws/inspect-resources.sh` added; `MC-R6-01-docker-build-measurement.txt` added.
+- 2026-12-16 tracking reconciliation: replaced stale planned filenames with actual files, recorded Git tracking status (including nine untracked R6 PNGs and nine untracked R8 PNGs), corrected R5 sequence, preserved gaps, and separated verified repository artifacts, captured evidence, and operator-reported runtime results.
