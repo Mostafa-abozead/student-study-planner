@@ -1,0 +1,60 @@
+R6 — Isolated clean Compose deployment and persistence
+
+Objective
+Build and start a fresh local Compose project from a temporary context
+containing only the current Dockerfile, .dockerignore, compose.yaml,
+requirements.txt, run.py, and app/. Verify service health, HTTP health,
+representative task create/update/retrieve/list behavior, logs, and named-volume
+persistence. This does not claim a fresh Git clone or a production EC2 test.
+
+Date/time: 2026-12-16 22:36Z–22:39Z (UTC; host local date 2026-12-17)
+Environment: Docker Compose 5.8.1; unique project
+student-planner-stage1-20261216223614-128267; isolated local named volume and
+project network; host endpoint 127.0.0.1:18500. No .env file, AWS credentials,
+production containers, or existing project volumes were used.
+
+Commands/steps executed
+- Copied only the listed application/config files to a temporary build context.
+- Validated Compose with `docker compose --env-file /dev/null -f <temp>/compose.yaml -p <unique-project> config --quiet`.
+- Built with `docker compose ... build --quiet`.
+- Started with `docker compose ... up -d --wait --wait-timeout 180`.
+- Queried GET /health; created one synthetic task by POST /tasks; edited that
+  task by POST /tasks/<id>/edit; retrieved GET /tasks/<id>; queried the
+  filtered GET /tasks?course=CSE363&status=In+Progress&priority=High.
+- Recreated only the isolated db container using
+  `docker compose ... up -d --force-recreate --wait --wait-timeout 180 db`;
+  fetched the task detail again.
+- Captured service logs using `docker compose ... logs --no-color --tail=8 web db`.
+- Stopped only the two containers created by this isolated test after the
+  recovery test. They were not removed; the isolated named volume was retained.
+
+Expected result
+Compose config/build/start succeed; db and web become healthy; /health returns
+200 with database=connected; create/update redirects are 302; fresh detail and
+filtered list show final values; DB recreation preserves the record; logs are
+available; database storage is a project-specific named volume mounted at
+/var/lib/postgresql/data.
+
+Actual result
+- Compose config: PASS (exit 0; interpolated configuration values not printed).
+- Build: PASS.
+- db health: PASS, healthy. web health: PASS, healthy.
+- /health: PASS, HTTP 200, database connected.
+- Create POST: PASS, HTTP 302, Location /tasks/1. Created detail GET: PASS 200.
+- Edit form GET: PASS 200. Update POST: PASS 302 to /tasks/1.
+- Fresh detail GET: PASS 200. Final title, CSE363, due date 2027-01-16, High,
+  In Progress, and updated synthetic description all matched the rendered HTML.
+- Filtered task list: PASS, HTTP 200 and updated title present.
+- DB container recreation: PASS. Fresh detail remained HTTP 200 and the updated
+  task remained present.
+- Docker mount: PASS; isolated named volume
+  student-planner-stage1-20261216223614-128267_postgres_data mounted at
+  /var/lib/postgresql/data.
+- Logs: PASS, `docker compose logs` exited 0.
+- Test result: PASS for this isolated local clean deployment and DB-container
+  recreation. Not evidence of current public EC2 availability or PostgreSQL
+  integration against the production database.
+
+PASS/FAIL: PASS (isolated R6 verification).
+Limitations: cached image layers may have been used; this was not a cold-cache
+benchmark. The isolated test volume remains present and was not deleted.

@@ -1,0 +1,37 @@
+R2 / T6 — SSH restriction from unauthorized external source
+
+Status: NOT TESTED — no current public endpoint or independently verified
+unauthorized external source was available. No AWS rules were changed.
+Prepared: 2026-12-17
+
+Objective
+From an external source whose public egress address is confirmed not to match
+any authorized Security Group prefix list or individual source rule, verify
+that TCP/22 is blocked. Do not run this from EC2, the VPC, or an allowlisted
+network. The existing SG screenshot is point-in-time configuration evidence,
+not a connection test.
+
+Endpoint/source context
+Current public host: <CURRENT_PUBLIC_EC2_DNS_OR_IP>
+Tester: <EXTERNAL MACHINE; CONFIRM ITS EGRESS IS OUTSIDE EVERY AUTHORIZED RANGE>
+Run date/time UTC: <FILL WHEN EXECUTED>
+
+Command (TCP probe only; no SSH login and no key):
+
+  PUBLIC_HOST='<CURRENT_PUBLIC_EC2_DNS_OR_IP>'
+  nc -vz -w 5 "$PUBLIC_HOST" 22
+  printf 'nc exit status: %s\n' "$?"
+
+Expected result: connection does not establish; record the exact timeout/refusal
+message and exit status. A refusal proves no TCP listener accepted the probe,
+but by itself does not prove the SG caused the block; correlate the actual
+external source with the current SG rules. A timeout plus confirmed source
+outside the allowed rules is the expected SG-deny result.
+
+Actual result: NOT TESTED — endpoint and verified external source unavailable.
+PASS/FAIL: NOT TESTED.
+Evidence reference: MC-R2-04 contains the previously captured SG configuration.
+
+Privacy: do not record the tester's public IP or any key material. Retain only
+the confirmation that it is outside the authorized ranges and the probe
+result. Do not modify Security Group rules.

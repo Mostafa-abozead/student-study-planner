@@ -1,0 +1,40 @@
+R4 / T3 — EC2 stop/start persistence
+
+Status: NOT TESTED — intentionally not run. Stopping/starting the production
+EC2 instance requires explicit owner approval, which was not provided. No
+production instance or application was stopped.
+Prepared: 2026-12-17
+
+Objective
+When authorized and feasible, show that the separate EBS data volume remounts
+after an EC2 stop/start and that a known database record remains readable.
+
+Owner-only procedure — every AWS state-changing command below requires prior
+explicit approval and a safe maintenance window. Do not run as part of this
+audit.
+
+1. Before the stop, record the current instance state, attached data-volume ID,
+   mount/device mapping, and a known non-sensitive row using read-only checks.
+2. With approval, stop and wait for the instance:
+
+   aws ec2 stop-instances --region us-east-1 --instance-ids <INSTANCE_ID>
+   aws ec2 wait instance-stopped --region us-east-1 --instance-ids <INSTANCE_ID>
+
+3. Start and wait:
+
+   aws ec2 start-instances --region us-east-1 --instance-ids <INSTANCE_ID>
+   aws ec2 wait instance-running --region us-east-1 --instance-ids <INSTANCE_ID>
+
+4. Read the new public DNS/IP from DescribeInstances; the public IPv4 may change.
+   SSH only from an authorized source. Verify the same EBS volume ID is attached,
+   its NVMe serial/device is mounted at the configured EBS path, Compose services
+   are healthy, /health returns 200 with the database connected, and the known
+   row is still present.
+5. Record UTC times, expected/actual instance and mount checks, health status,
+   row check, and any public-address change. Do not include credentials or
+   private addresses in shared evidence.
+
+Expected result: same data-volume ID and database row after restart; services
+recover healthy. A changed public IP is expected and must not be hidden.
+Actual result: NOT TESTED — approval and current instance access are absent.
+PASS/FAIL: NOT TESTED.

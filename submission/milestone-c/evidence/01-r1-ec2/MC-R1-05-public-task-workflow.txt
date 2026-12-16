@@ -1,0 +1,104 @@
+R1 / T1 — Public task create, update, retrieve
+
+Status: NOT TESTED — current deployment endpoint was not available from this
+workspace. The AWS CLI read-only STS probe returned exit 253 (no usable
+credentials); historical public addresses are not assumed current.
+Prepared: 2026-12-17
+
+Objective
+Reach the deployed public Flask application, create one synthetic task, edit
+that same task, and confirm the final committed values from fresh detail and
+filtered-list requests. Do not delete the task.
+
+Environment / endpoint context
+Environment: owner-operated external client; deployed EC2 application only.
+Current public origin: <CURRENT_PUBLIC_ORIGIN>
+Scheme/host/port: <FILL FROM CURRENT DEPLOYMENT; no path or query>
+Run date/time UTC: <FILL WHEN EXECUTED>
+Unique task title: generated below from UTC timestamp and shell PID.
+
+Repository-derived routes and fields
+- GET /health -> expected 200, JSON status=ok and database=connected.
+- GET /tasks/new -> expected 200, HTML create form.
+- POST /tasks -> expected 302 with Location /tasks/<numeric-id>.
+- GET /tasks/<id> -> expected 200 with stored task values.
+- GET /tasks/<id>/edit -> expected 200 with task fields prefilled.
+- POST /tasks/<id>/edit -> expected 302 to the same /tasks/<id>.
+- GET /tasks?course=CSE363&status=In+Progress&priority=High -> expected
+  200 and the updated unique title in the filtered HTML list.
+
+Required form fields: title, course, due_date, priority, status.
+Optional field: description.
+Validation: title <=200 chars; course <=120; description <=5000; due_date is
+YYYY-MM-DD; priority is Low/Medium/High; status is To Do/In Progress/Completed.
+
+Copy/run from an external Bash client after setting the current origin:
+
+  BASE_URL='http://<CURRENT_PUBLIC_EC2_HOST>'
+  RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  TITLE="CSE363-T1-Verification-$RUN_ID"
+  FINAL_TITLE="${TITLE}-UPDATED"
+  DESC="T1 synthetic verification $RUN_ID"
+  FINAL_DESC="T1 updated persisted values $RUN_ID"
+  DUE_CREATE="$(date -u -d '+30 days' +%F)"
+  DUE_FINAL="$(date -u -d '+31 days' +%F)"
+  TMP="$(mktemp -d)"
+
+  curl -sS -o "$TMP/health" -w 'GET /health HTTP %{http_code}\n' "$BASE_URL/health"
+  grep -F '"status":"ok"' "$TMP/health"
+  grep -F '"database":"connected"' "$TMP/health"
+  curl -sS -o "$TMP/new" -w 'GET /tasks/new HTTP %{http_code}\n' "$BASE_URL/tasks/new"
+
+  CREATE_HTTP="$(curl -sS -D "$TMP/create.headers" -o "$TMP/create.html" \
+    -w '%{http_code}' --data-urlencode "title=$TITLE" \
+    --data-urlencode 'course=CSE363' --data-urlencode "description=$DESC" \
+    --data-urlencode "due_date=$DUE_CREATE" --data-urlencode 'priority=Low' \
+    --data-urlencode 'status=To Do' "$BASE_URL/tasks")"
+  CREATE_LOCATION="$(awk 'tolower($1)=="location:" {sub(/\r$/, "", $2); print $2; exit}' "$TMP/create.headers")"
+  printf 'POST /tasks HTTP %s; Location %s\n' "$CREATE_HTTP" "$CREATE_LOCATION"
+  TASK_ID="${CREATE_LOCATION##*/}"
+
+  curl -sS -o "$TMP/created" -w 'GET created detail HTTP %{http_code}\n' "$BASE_URL/tasks/$TASK_ID"
+  grep -F "<h1>$TITLE</h1>" "$TMP/created"
+  curl -sS -o "$TMP/edit" -w 'GET edit form HTTP %{http_code}\n' "$BASE_URL/tasks/$TASK_ID/edit"
+  grep -F "value=\"$TITLE\"" "$TMP/edit"
+
+  UPDATE_HTTP="$(curl -sS -D "$TMP/update.headers" -o "$TMP/update.html" \
+    -w '%{http_code}' --data-urlencode "title=$FINAL_TITLE" \
+    --data-urlencode 'course=CSE363' --data-urlencode "description=$FINAL_DESC" \
+    --data-urlencode "due_date=$DUE_FINAL" --data-urlencode 'priority=High' \
+    --data-urlencode 'status=In Progress' "$BASE_URL/tasks/$TASK_ID/edit")"
+  UPDATE_LOCATION="$(awk 'tolower($1)=="location:" {sub(/\r$/, "", $2); print $2; exit}' "$TMP/update.headers")"
+  printf 'POST /tasks/%s/edit HTTP %s; Location %s\n' "$TASK_ID" \
+    "$UPDATE_HTTP" "$UPDATE_LOCATION"
+
+  curl -sS -o "$TMP/final-detail" -w 'GET final detail HTTP %{http_code}\n' "$BASE_URL/tasks/$TASK_ID"
+  grep -F "<h1>$FINAL_TITLE</h1>" "$TMP/final-detail"
+  grep -F '<dd>CSE363</dd>' "$TMP/final-detail"
+  grep -F "<dd>$DUE_FINAL</dd>" "$TMP/final-detail"
+  grep -F '<dd>High</dd>' "$TMP/final-detail"
+  grep -F '<dd>In Progress</dd>' "$TMP/final-detail"
+  grep -F "<span class=\"pre-line\">$FINAL_DESC</span>" "$TMP/final-detail"
+  curl -sS -G -o "$TMP/list" -w 'GET filtered list HTTP %{http_code}\n' \
+    --data-urlencode 'course=CSE363' --data-urlencode 'status=In Progress' \
+    --data-urlencode 'priority=High' "$BASE_URL/tasks"
+  grep -F "$FINAL_TITLE" "$TMP/list"
+
+Record each actual HTTP status, Location, grep result, task ID, and final values
+below. POST responses are expected to be 302; do not use curl -L for those
+requests. A timeout after create is ambiguous: search by the unique title
+before retrying, to avoid duplicate records. Do not include complete response
+files in shared evidence; never delete the task.
+
+Expected result: all listed statuses and response checks match; final detail
+and filtered list show the updated persisted values.
+Actual result: NOT TESTED — endpoint and live deployment unavailable here.
+PASS/FAIL: NOT TESTED.
+Evidence output: this file. Append the executed date/time, endpoint context,
+actual statuses/redirects, response checks, and final PASS/FAIL without
+overwriting this preparation record.
+
+Privacy: use synthetic values only. Do not include credentials, cookies,
+Authorization headers, private IPs, account IDs, or full response dumps. Record
+only the current public origin needed to identify the tested deployment, and
+redact it in any copy shared outside the coursework submission.

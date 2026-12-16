@@ -1,143 +1,111 @@
 # Student Study Planner — Project Status
 
-**Status date:** 2026-12-16
-**Current phase:** Milestone C
-**Current task:** Tracking-documentation reconciliation — update `PROJECT_STATUS.md`, `submission/milestone-c/evidence-index.md`, and `AGENTS.md` to match the current repository/evidence state (documentation only; awaiting review)
-**Next task:** Work the ordered final-documentation roadmap below; capture the remaining requirement evidence and test records, then write the final report and package
+**Status date:** 2026-12-17
+
+**Current phase:** Milestone C — final documentation package prepared and awaiting owner review
+
+**Current task:** Final documentation reconciliation completed in the working tree (report, test records, architecture diagram, research decisions, cost/cleanup docs, README, evidence index, submission checklist). Nothing was committed, pushed, deployed, or modified in AWS; existing evidence images and the accepted Milestone B package are unchanged.
+
+**Next task:** Owner must review/accept the documentation changes, fill team contribution and AI-assistance placeholders, refresh cost prices in the current AWS Pricing Calculator, decide whether to capture remaining evidence gaps, and only then package/commit/push with approval.
 
 ## Milestone status
 
 | Milestone | Status | Notes |
 |---|---|---|
-| Milestone A | Archived | Historical records are preserved under `docs/archive/milestone-a/` and are not current-state evidence. |
-| Milestone B | **CLOSED — accepted by owner** | The accepted package is preserved under `submission/milestone-b/` and must remain unchanged. |
-| Milestone C | **IN PROGRESS** | Tracking workspace under `submission/milestone-c/`. Implementation and captured evidence exist for R5–R8; nothing is marked `VERIFIED_AND_RECORDED`, and final deliverables are still pending. |
+| Milestone A | Archived | Historical records are preserved under `docs/archive/` and are not current-state evidence. |
+| Milestone B | **CLOSED — accepted by owner** | Preserved under `submission/milestone-b/`; immutable. |
+| Milestone C | **IN PROGRESS — documentation complete, verification gaps remain** | Final report/diagram/evidence index/research/cost/cleanup/checklist created. R1–R8 and T1–T8 retain honest partial statuses; missing captures and owner placeholders are listed below. |
 
-Milestone B is closed and immutable. Do not rebuild, replace, or refactor working application or AWS components. New Milestone C evidence belongs under `submission/milestone-c/`.
+Milestone B is closed and immutable. Do not rebuild, replace, or refactor working application or AWS components. New Milestone C evidence and documentation belong under `submission/milestone-c/`.
 
-## Verified repository state (updated 2026-12-16)
+## Verified repository state (updated 2026-12-17)
 
-This section records independently verified repository artifacts only (file presence, Git tracking, code/configuration inspection). It does not claim runtime acceptance.
+This section records repository inspection and local command results; it does not independently verify runtime/AWS acceptance.
 
-- **S3 task attachments (R5) are implemented in the repository:**
-  - `app/storage.py` contains boto3 S3 helpers using the default credential provider chain (no static keys); `PutObject`/`GetObject` only, plus presigned GET URL generation; no S3 delete calls.
-  - `app/models.py` defines one-to-one `TaskAttachment` metadata (`task_attachments` table: task FK, object key, original filename, content type, size, timestamps).
-  - `app/routes.py` exposes `POST /tasks/<int:task_id>/attachments` and `GET /tasks/<int:task_id>/attachment`; upload validates sanitized filename extension and client-declared MIME type against a fixed allowlist, defaults to a 5 MB limit, writes key `tasks/<task_id>/attachment`, and records metadata; download redirects to a short-lived presigned GET URL (300 s default, 604800 s maximum); task deletion removes metadata only.
-  - S3 configuration is optional at startup; existing task workflows run when `S3_BUCKET_NAME`/`AWS_REGION` are unset, and attachment actions report a clear configuration error.
-  - `compose.yaml` passes `S3_BUCKET_NAME`, `AWS_REGION`, `S3_PRESIGN_EXPIRES_SECONDS`, and `S3_MAX_UPLOAD_BYTES` to `web`; `.env.example` documents them; `requirements.txt` includes `boto3==1.45.1`.
-  - `tests/test_attachments.py` exists with 32 tests using a fake S3 client (unit-level; not run as part of this documentation update, and SQLite is not PostgreSQL integration evidence).
-  - No application authentication exists; anyone who can reach a task detail page can access that task's attachment actions.
-- **R6 Docker:** `Dockerfile` and Compose already contain the tracked improvements: `python:3.12-slim` base, requirements-first dependency layer, non-root `app` user, Gunicorn 2 workers, `/health` health check, `restart: unless-stopped`, unpublished PostgreSQL port 5432, `postgres_data` named volume, and `compose.ec2.yaml` override (EBS bind mount from `EBS_DATA_DIR`, host port 80 using `!override`).
-- **R7 AWS CLI:** `scripts/aws/inspect-resources.sh` exists (tracked, executable, read-only) with help text, argument validation, safe error handling, and EC2 instance, EBS volume/snapshot, and S3 versioning/Block Public Access operations using the default credential chain.
-- **Evidence files present:** R1–R8 folders contain PNG captures plus `MC-R6-01-docker-build-measurement.txt`; C2.2 design note and C1.1 blocker record exist; `s3-test-v1.txt` and `s3-test-v2.txt` are upload test fixtures, not results.
-- **Untracked local files:** nine R6 PNGs in `submission/milestone-c/evidence/06-r6-docker/` (`MC-R6-02` through `MC-R6-10`) and nine R8 PNGs in `submission/milestone-c/evidence/08-r8-operations/` (`MC-R8-01` through `MC-R8-09`) are currently untracked. `MC-R6-01` is tracked in commit `d0166ee`. These untracked files must be reviewed and either committed/packaged or otherwise handled before final submission.
-- **R8 captures (untracked, pending review):** `MC-R8-01-ec2-status-checks.png` (inspected: EC2 instance status `running`/`ok`), `MC-R8-02-cloudwatch-cpu-metrics.png`, `MC-R8-03-docker-runtime-metrics.png`, `MC-R8-04-compose-health-status.png`, `MC-R8-05-ebs-cost-inventory.png`, `MC-R8-06-ebs-snapshot-inventory.png`, `MC-R8-07-s3-versioning-status.png`, `MC-R8-08-s3-block-public-access.png`, `MC-R8-09-s3-storage-inventory.png`; content of files not opened is inferred from filenames. No R8 cost estimate or cleanup checklist file exists.
+- **Git/evidence tracking:** HEAD remains `4238bee`. The 18 R6/R8 PNGs previously noted as untracked are tracked at HEAD and confirmed by the supplied QA review; existing evidence images are unchanged. The working tree now contains the new/updated documentation files from this pass; nothing was staged/committed/pushed.
+- **Local test check actually run on 2026-12-17:** `source .venv/bin/activate && python -m pytest -q` → **92 passed in 2.41s**. Tests use in-memory SQLite and a fake S3 client; this is not PostgreSQL/S3 or AWS integration evidence.
+- **Application implementation verified by inspection:**
+  - Flask/Jinja2 task CRUD/filter/status-delete workflows; server-side validation; `/health` checks database and `tasks` table; no application authentication.
+  - S3 attachments in `app/storage.py`, `TaskAttachment` in `app/models.py`, upload/download routes in `app/routes.py`; fixed extension/declared-MIME allowlist; default 5 MB configurable max; stable key `tasks/<task_id>/attachment`; presigned GET redirect default 300 s (max 604800 s); boto3 default credential chain; no S3 delete calls; optional S3 config.
+  - `Dockerfile` (`python:3.12-slim`, requirements-first caching, non-root `app`, Gunicorn 2 workers), `.dockerignore`, `compose.yaml` (web+db, health checks, restart policy, unpublished 5432, named volume), `compose.ec2.yaml` (EBS bind mount via `EBS_DATA_DIR`, host port 80 override).
+  - `scripts/aws/inspect-resources.sh`: tracked executable `100755`, read-only EC2/EBS/S3 operations, default credential chain, help/validation/error handling.
+- **Evidence baseline:** R1–R8 folders contain captured PNGs, fixtures, `MC-R6-01-docker-build-measurement.txt`, C2.2 design note, and C1.1 blocker record. All 18 R6/R8 PNGs are tracked/reviewed; `MC-R3-02` duplicates `MC-R3-01`, `MC-R3-03` is mislabeled, and `MC-R6-08`/`09`/`10` largely overlap.
+- **Local AWS credentials:** unavailable during C1.1 (`NoCredentials`, exit 253); no independent live AWS revalidation was performed in this documentation pass.
 
-## Objective and actual architecture
+## As-built architecture and data flows
 
-The application is a server-rendered Flask/Jinja2 coursework task planner backed by SQLAlchemy and PostgreSQL. Supported task workflows are create, list, filter (course/status/priority), retrieve, edit, status-update, and confirm-then-POST-delete; task detail pages also support optional S3 task-attachment upload and download. Task fields are title, course, description, due date, priority, and status. The application has no authentication.
+- One EC2 instance `i-07cebb64a1b4a26b3` (`t3.small`, `us-east-1a`, running) in public subnet `10.20.1.0/24` of custom VPC `10.20.0.0/16`; public route `0.0.0.0/0` → IGW `igw-003ea406b77452827`; private subnet `10.20.2.0/24` has local-only route and **no workload** (conceptual internal-tier placement, no NAT Gateway).
+- Security Group `sg-0c87bae3546ee0684`: HTTP 80 from `0.0.0.0/0`, SSH 22 from restricted sources, no 5432 ingress. PostgreSQL also has no published host port; `web` reaches `db:5432` on Compose network `student-study-planner_default`.
+- `LabInstanceProfile`/`LabRole` attached; seven attached policies shown, 3 customer-managed VocLab policies; no static keys in app. Exact policy actions/denial not captured.
+- Separate 20 GiB gp3 EBS data volume `vol-026424a47d8678b69` attached/mounted at `/mnt/study-data`, bind-mounted to `/var/lib/postgresql/data`; snapshot `snap-055ff8d0859a2e24e` completed; restored 20 GiB volume `vol-09af7c0a174d357f0` attached; restore-test DB row `EBS-PERSISTENCE-TEST` present. Inventory also shows 8 GiB root volume and 20 GiB restore-test volume (48 GiB gp3 total).
+- Private S3 bucket (`us-east-1`), versioning enabled, Block Public Access all on, no bucket policy shown; two versions of `tasks/1/attachment` (124 B current, 90 B previous) demonstrated. Attachments use role-authorized boto3 PutObject/GetObject and presigned GET redirect.
+- Public IPv4 is dynamic after stop/start (captures show `3.238.89.157` and `3.218.143.114`); no Elastic IP is evidenced.
+- See [`submission/milestone-c/final/Milestone-C-Architecture.png`](submission/milestone-c/final/Milestone-C-Architecture.png) and [report](submission/milestone-c/report/Milestone-C-Report.md).
 
-S3 attachment behavior (verified in repository code):
+## R1–R8 status (honest)
 
-- One-to-one attachment metadata lives in PostgreSQL (`TaskAttachment`); file bytes live in the configured S3 bucket at stable key `tasks/<task_id>/attachment`.
-- Replacing an attachment overwrites the same S3 key, so S3 versioning retains prior object versions; the application never deletes S3 objects or versions.
-- Download uses a short-lived presigned GET URL redirect (default 300 seconds; configurable up to 604800).
-- S3 configuration is optional; without `S3_BUCKET_NAME` and `AWS_REGION` the rest of the app still runs.
-
-Local Docker architecture:
-
-- `web`: built from the project `Dockerfile` (`python:3.12-slim`, dependency installation before application copy, non-root `app` user, Gunicorn with 2 workers, internal port 8000). Local Compose publishes it to `127.0.0.1:${WEB_PORT:-5000}` and defines an HTTP `/health` health check.
-- `db`: `postgres:16-alpine` with a `pg_isready` health check, `restart: unless-stopped`, and PostgreSQL data in the named `postgres_data` volume. Port 5432 is not published to the host; `web` reaches it as `db:5432` over the internal Compose network and waits for `db` to become healthy.
-- `compose.ec2.yaml`: EC2-only override that replaces the named database volume with a bind mount from `${EBS_DATA_DIR}` (the separately mounted EBS data location) and publishes `web` on host port 80. Its presence is configuration only and does not prove a deployed EC2 state.
-
-## R1–R8 status
-
-Status values follow `submission/milestone-c/evidence-index.md`: `PENDING_REVALIDATION`, `PENDING_IMPLEMENTATION`, `PENDING_CAPTURE`, `CAPTURED_PENDING_REVIEW`, `VERIFIED_AND_RECORDED`. No Milestone C item is currently `VERIFIED_AND_RECORDED`; captured evidence and operator-reported runtime results are pending review.
-
-| Requirement | Verified repository status | Evidence status | Missing / next evidence |
+| Requirement | Current status | Existing evidence supports | Missing / next action |
 |---|---|---|---|
-| R1 — EC2 | No code dependency. | `CAPTURED_PENDING_REVIEW`: `MC-R1-01-ec2-instance-details.png` (inspected: instance `i-07cebb64a1b4a26b3` running, `t3.small`, `us-east-1a`, `LabRole`, 3/3 checks), `MC-R1-02-ec2-status-checks.png`, `MC-R1-03-public-app-health.png` (all tracked). | No public task-workflow capture (`MC-R1-04` never captured); bootstrap/server steps and AMI/instance-type rationale still to document in report/test record. |
-| R2 — VPC/network | No code dependency. | `CAPTURED_PENDING_REVIEW`: `MC-R2-01-vpc-details.png`, `MC-R2-02-subnets.png`, `MC-R2-02-subnets2.png`, `MC-R2-03-route-tables.png`, `MC-R2-03-route-tables2.png`, `MC-R2-04-security-group.png` (all tracked). Show VPC, public `10.20.1.0/24` + IGW route, private `10.20.2.0/24` + local-only route, SG with SSH/HTTP and no 5432. | **Blocked-path tests absent:** no allowed-HTTP, blocked-DB, or blocked-SSH test records. |
-| R3 — IAM | No code dependency. | `CAPTURED_PENDING_REVIEW`, weak: `MC-R3-01-instance-role.png`, `MC-R3-02-role-permissions.png`, `MC-R3-03-policy-details.png` (tracked). `MC-R3-01` and `MC-R3-02` are byte-identical, and `MC-R3-03` shows the global IAM policy list rather than role policy details. | No STS identity record, no allowed/denied action evidence, no permission matrix; replace/relabel duplicate and mislabeled captures. |
-| R4 — EBS | No code dependency; `compose.ec2.yaml` supplies the EBS bind-mount override. | `CAPTURED_PENDING_REVIEW`: `MC-R4-01-original-volume.png`, `MC-R4-02-snapshot-completed.png`, `MC-R4-03-restored-volume.png`, `MC-R4-04-restore-mount.png`, `MC-R4-05-database-restore.png` (tracked). | EC2 stop/start persistence not captured; container-recreation persistence exists only under R6 (`MC-R6-07`); storage-layer explanation pending report. |
-| R5 — S3 | **Implemented** in `app/storage.py`, `app/models.py`, `app/routes.py` (attachment routes), templates, compose env passthrough, `.env.example`, `requirements.txt`, and `tests/test_attachments.py` (32 unit tests; not rerun here). | `CAPTURED_PENDING_REVIEW`: `MC-R5-01-s3-bucket-created.png`, `MC-R5-02-s3-versioning-enabled.png`, `MC-R5-03-s3-block-public-access.png`, `MC-R5-05-s3-upload-success.png`, `MC-R5-06-s3-download-success.png`, `MC-R5-07-s3-version-history.png` (tracked); `s3-test-v1.txt`/`s3-test-v2.txt` are upload test fixtures, not results. | No `MC-R5-04` file; no dedicated restricted/direct-access denial evidence; no explicit presigned-URL capture/record; test record and report integration pending. |
-| R6 — Docker | Dockerfile/Compose improvements already implemented (see verified state above); no Docker changes made by tracking update. | `MC-R6-01-docker-build-measurement.txt` tracked (`d0166ee`); `MC-R6-02-compose-health.png`, `MC-R6-03-non-root-user.png`, `MC-R6-04-ebs-bind-mount.png`, `MC-R6-05-compose-network.png`, `MC-R6-06-service-logs.png`, `MC-R6-07-db-recreation-persistence.png`, `MC-R6-08-failure-detection.png`, `MC-R6-09-service-recovery.png`, `MC-R6-10-health-after-recovery.png` are **untracked local files**. | Clean deployment from the documented repository not captured; no image-size comparison; report explanation and test record pending. `MC-R6-01` records 303.49 s vs 1.99 s repeated build and explicitly notes it is not a cold-cache controlled benchmark. |
-| R7 — AWS CLI | **Script implemented:** `scripts/aws/inspect-resources.sh` (tracked, read-only, help/validation/error handling; EC2/EBS/S3 operations). | `CAPTURED_PENDING_REVIEW`: `MC-R7-01-aws-cli-help.png`, `MC-R7-02-ec2-inventory.png`, `MC-R7-03-ebs-inventory.png`, `MC-R7-04-s3-configuration.png` (tracked). | CLI-versus-Console advantage/limitation explanation and test record pending. |
-| R8 — Operations | No consolidated operations package; cost estimate/cleanup checklist not written. | `CAPTURED_PENDING_REVIEW`: `MC-R8-01-ec2-status-checks.png` (inspected: `running`/`ok`), `MC-R8-02-cloudwatch-cpu-metrics.png`, `MC-R8-03-docker-runtime-metrics.png`, `MC-R8-04-compose-health-status.png`, `MC-R8-05-ebs-cost-inventory.png`, `MC-R8-06-ebs-snapshot-inventory.png`, `MC-R8-07-s3-versioning-status.png`, `MC-R8-08-s3-block-public-access.png`, `MC-R8-09-s3-storage-inventory.png` — all **untracked local files**. | No cost-estimate table, no tested cleanup checklist, no failure diagnosis/recovery record with pass/fail, and no consolidated R8 test record; untracked captures pending review. |
+| R1 — EC2 | **Partial** | Instance details/status, role, public `/health`; `MC-R1-04` captures the AMI ID; public workflow procedure prepared in `MC-R1-05` | Run T1 against current public endpoint; captured bootstrap transcript if required |
+| R2 — VPC/network | **Partial** | VPC, subnets, route tables, IGW, SG rules/no 5432; allowed public/internal paths; exact external probes prepared in `MC-R2-05/06` | Run TCP/5432 and unauthorized-SSH probes from verified external source |
+| R3 — IAM | **Partial; restricted-action simulation captured** | `MC-R3-04` shows STS caller identity; `MC-R3-05` shows `iam:CreateUser` `ImplicitDeny` in policy simulator; lab restriction prevents actual mutation | Exact policy/trust statements remain unavailable; simulator is not an actual denied API response; instructor acceptance may be required |
+| R4 — EBS | **Partial** | Attached data volume, bind mount, snapshot/restore screenshots and row; mapping gap documented in `MC-R4-06`; stop/start procedure prepared in `MC-R4-07` | Prove restored volume-to-NVMe/mount/container/database row chain; stop/start requires owner approval and remains NOT TESTED |
+| R5 — S3 | **Captured/reviewed; satisfied evidence** | Bucket, versioning, BPA all on, v1/v2 upload/download, two versions preserved, role-authorized access; implementation inspected | Optional direct unsigned object denial and explicit presigned-URL capture; live re-run |
+| R6 — Docker | **Isolated deployment verified; production deployment not re-run** | `MC-R6-11` records isolated Compose build/start, health, task workflow, DB-container recreation, logs, and retained named volume | Test used a temporary copy of selected repository files, not a fresh clone or EC2 deployment; image-size comparison optional; existing `MC-R6-08`–`10` overlap |
+| R7 — AWS CLI | **Captured/reviewed; satisfied evidence** | Executable read-only script with help/validation/error handling; EC2/EBS/S3 outputs; CLI vs console discussion in report | Independent live re-run (not performed) |
+| R8 — Operations | **Partial** | `MC-R8-10` records isolated diagnosed DB failure and recovery; public pricing sources reviewed and estimate updated; cleanup checklist classified non-destructively | Cleanup remains NOT TESTED; no Pricing Calculator export or account charges; live AWS operational state unavailable |
 
-Public IP note: captured screenshots show different EC2 public IPv4 addresses for the same instance (`3.238.89.157` in R1/R5/R6-02/R6-03/R7 and `3.218.143.114` in R6-04). Public IPv4 addresses can change after an EC2 stop/start; do not treat any single address as permanent.
+## T1–T8 status
 
-## Provenance and review limits
+Full records: [`submission/milestone-c/report/T1-T8-test-records.md`](submission/milestone-c/report/T1-T8-test-records.md).
 
-- **Independently verified:** repository files, Git tracking status, code/configuration contents, script presence/permissions, and file checksums (for example, duplicate `MC-R3-01`/`MC-R3-02`).
-- **Captured evidence pending review:** screenshots and measurement artifacts exist; captures not opened during reconciliation have content inferred from filename only. Runtime claims have not been independently accepted, and screenshots alone do not establish test PASS.
-- **Operator-reported runtime results:** results shown in screenshots (console/EC2-host sessions) were reported by the operator; this tracking update did not rerun them.
-- **Local AWS CLI blocker:** C1.1's local read-only `aws sts get-caller-identity --region us-east-1` failed with `NoCredentials` (exit 253), recorded in `submission/milestone-c/evidence/00-baseline/C1.1-aws-readonly-inventory.md`. Later R1–R7 captures exist, but no independent live AWS revalidation was performed in this documentation update. Archived AWS descriptions, audits, runbooks, and screenshots remain historical, not current-state proof.
-
-## Test-case status (T1–T8)
-
-No test is marked PASS. No T1–T8 test-record file exists yet; every record still needs goal, input/steps, expected output, actual result, pass/fail outcome, date, and evidence reference.
-
-| Test | Status | Missing evidence / note |
+| Test | Status | Basis / gap |
 |---|---|---|
-| T1 — Reachability | `CAPTURED_PENDING_REVIEW` | `MC-R1-03` public `/health` and `MC-R5-05` deployed task page exist; no create/update workflow capture or test record. |
-| T2 — Container cooperation | `CAPTURED_PENDING_REVIEW` | `MC-R6-02` (compose health/status), `MC-R6-05` (network), `MC-R6-06` (logs) exist; no test record. |
-| T3 — Persistence | `CAPTURED_PENDING_REVIEW` | `MC-R6-07` database recreation persistence exists; EC2 stop/start persistence not captured (`MC-R4`); no test record. |
-| T4 — Storage protection | `CAPTURED_PENDING_REVIEW` | `MC-R5-07` 2-version history, `MC-R5-05` upload, `MC-R5-06` download exist; restricted/direct-access denial evidence missing; no test record. |
-| T5 — Recovery | `CAPTURED_PENDING_REVIEW` | `MC-R4-*` snapshot/restore and `MC-R6-08/09/10` failure/recovery exist; no consolidated test record. |
-| T6 — Security | `CAPTURED_PENDING_REVIEW` | Subnet/route/SG configuration captures exist; blocked-path network tests and IAM allowed/denied evidence are missing; no test record. |
-| T7 — Automation | `CAPTURED_PENDING_REVIEW` | Script and `MC-R7-01..04` captures exist; no test record. |
-| T8 — Operational failure | `CAPTURED_PENDING_REVIEW` | `MC-R6-08/09/10` plus untracked R8 operational captures exist; no diagnosis/recovery test record with pass/fail outcome. |
+| T1 Reachability | **Partial — not PASS; prepared procedure NOT TESTED** | Public `/health` and attachment workflow captured; `MC-R1-05` owner procedure needs current endpoint |
+| T2 Container cooperation | **PASS (captured; not independently re-run)** | `MC-R6-02/03/05/06` show services/network/logs/non-root/health |
+| T3 Persistence | **PASS for container recreation** | `MC-R6-07` row survives DB recreation; `MC-R6-04` bind mount; EC2 stop/start not tested |
+| T4 Storage protection | **PASS (captured; optional direct-denial/presign capture absent)** | `MC-R5-02/03/05/06/07` versioning/BPA/upload/download/two versions |
+| T5 Recovery | **PASS with linkage limitation; mapping INCONCLUSIVE** | Snapshot/restored volume/mount/row captured, but full restored-volume-to-row chain is not proven; `MC-R4-06` documents gap |
+| T6 Security | **Partial — NOT PASS** | IAM STS identity and restricted-action simulator captured; external blocked 5432/SSH probes in `MC-R2-05/06` are NOT TESTED |
+| T7 Automation | **PASS (captured; not independently re-run)** | `MC-R7-01..04` outputs + executable script inspected |
+| T8 Operational failure | **PASS for isolated local stack; production NOT TESTED** | `MC-R8-10` records health failure, diagnosis logs, recovery, and task persistence; production not touched |
 
-## Research decisions pending
+## Evidence closure work added
 
-- `submission/milestone-c/research/decision-01-compute-choice.md` — pending.
-- `submission/milestone-c/research/decision-02-storage-choice.md` — pending.
-- `submission/milestone-c/research/decision-03-deployment-topology.md` — pending.
-- `submission/milestone-c/research/measurement-summary.md` — pending. `MC-R6-01` provides a captured build measurement (303.49 s first timed build vs 1.99 s unchanged rebuild, with cold-cache limitation stated); it still needs review and integration.
+- Added NOT TESTED owner records for public T1 and external R2 probes; inconclusive R4 volume mapping and NOT TESTED stop/start procedure.
+- Added actual isolated local R6 deployment and R8 failure/recovery records, plus non-destructive cleanup checklist validation.
+- Updated the IAM matrix with STS and policy-simulation captures, and updated the cost estimate with verified public pricing sources while retaining S3/calculator/account-billing limitations.
 
-Each decision must compare at least two feasible alternatives, cite at least one reliable source, label evidence as measured/estimated/opinion, state a justified choice, and note limitations.
+## Deliverables created in this pass
 
-## Remaining blockers and ordered final-documentation roadmap
+- [`README.md`](README.md) — reconciled with local setup, AWS deployment, configuration, routes, tests, troubleshooting, teardown, links.
+- [`submission/milestone-c/evidence-index.md`](submission/milestone-c/evidence-index.md) — reconciled with tracked/reviewed statuses, links, categories, gaps.
+- [`submission/milestone-c/report/Milestone-C-Report.md`](submission/milestone-c/report/Milestone-C-Report.md) and [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf) — final technical report (cover, sections 1–6, references, appendices); PDF 13 A4 pages total with 9-page main body.
+- [`submission/milestone-c/report/T1-T8-test-records.md`](submission/milestone-c/report/T1-T8-test-records.md) — detailed T1–T8 records with evidence links/outcomes.
+- [`submission/milestone-c/final/Milestone-C-Architecture.png`](submission/milestone-c/final/Milestone-C-Architecture.png) and [`.dot`](submission/milestone-c/final/Milestone-C-Architecture.dot) — as-built architecture, private subnet marked conceptual/no workload, undeployed services marked not deployed.
+- [`submission/milestone-c/final/SUBMISSION-CHECKLIST.md`](submission/milestone-c/final/SUBMISSION-CHECKLIST.md) — final checklist with links and owner-required items.
+- [`submission/milestone-c/research/decision-01-compute-choice.md`](submission/milestone-c/research/decision-01-compute-choice.md), [decision-02-storage-choice.md](submission/milestone-c/research/decision-02-storage-choice.md), [decision-03-build-design.md](submission/milestone-c/research/decision-03-build-design.md), [measurement-summary.md](submission/milestone-c/research/measurement-summary.md).
+- [`submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md`](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md) — documented required vs observed IAM matrix.
+- [`submission/milestone-c/evidence/08-r8-operations/MC-R8-11-cost-estimate.md`](submission/milestone-c/evidence/08-r8-operations/MC-R8-11-cost-estimate.md) — public T3/EBS/IPv4 rates checked; S3 and configuration-specific calculator estimate remain open.
+- [`submission/milestone-c/evidence/08-r8-operations/MC-R8-12-cleanup-checklist.md`](submission/milestone-c/evidence/08-r8-operations/MC-R8-12-cleanup-checklist.md) — **NOT TESTED**; destructive actions require approval.
+- New closure records: `MC-R1-05`, `MC-R2-05/06`, `MC-R4-06/07`, `MC-R6-11`, `MC-R8-10`, and `MC-R8-13` under the corresponding evidence folders.
+- `AGENTS.md` left unchanged (existing statements remain accurate).
 
-Still missing or incomplete:
+## Still pending / owner actions
 
-- Final technical report (~5–10 pages) and PDF (`submission/milestone-c/report/` and `final/` contain only `.gitkeep`).
-- Milestone C as-built AWS architecture diagram showing actual users, EC2, VPC/subnets, security groups, IAM, EBS, S3, and data flows (only the Milestone B diagram and archived proposal diagram exist).
-- T1–T8 test-record document with expected/actual/pass-fail/date/evidence references; R2 allowed/blocked path tests; R3 STS/allowed/denied/permission-matrix evidence; R5 restricted-access denial and presigned-URL record; R4 EC2 stop/start persistence; R1 public workflow capture and bootstrap/AMI rationale.
-- R6 clean-deployment evidence from the documented repository; nine untracked R6 PNGs (commit/package decision); image-size comparison optional (build-time measurement already captured).
-- R8 cost estimate table (region, assumptions, hidden charges) and tested cleanup checklist; no failure diagnosis/recovery record or consolidated operations record. Nine untracked R8 captures exist for EC2 status, CloudWatch CPU metrics, Docker runtime metrics, Compose health, EBS cost/snapshot inventory, and S3 versioning/Block Public Access/storage inventory, pending review.
-- Three research decision documents and measurement summary.
-- Source references, individual contribution table, and AI-assistance declaration.
-- README update for AWS deployment, troubleshooting, teardown, and S3 attachment feature/config/routes; final package/ZIP and link check.
-
-Ordered roadmap:
-
-1. Review captured evidence and reconcile all tracking files; commit or package the nine untracked R6 PNGs and nine untracked R8 PNGs.
-2. Create the T1–T8 test-record file from existing captures, marking unsupported items honestly.
-3. Create R8 cost estimate and tested cleanup checklist (R8 captures exist but are untracked and pending review).
-4. Create the three research decision documents and measurement summary using `MC-R6-01` (labeled measured with limitations).
-5. Create the Milestone C as-built architecture diagram from verified evidence.
-6. Update `README.md` (AWS deployment, troubleshooting, teardown, S3 attachments, Milestone C links).
-7. Write the final technical report assembling sections 1–6 and appendices, citing exact evidence filenames.
-8. Add contribution log and AI declaration, then package and verify the final submission.
-
-Additional capture tasks (only if the team chooses to close the remaining evidence gaps): R1-04 public workflow, R2 allowed/blocked tests, R3 STS/allowed/denied/matrix plus replacement captures, R4 stop/start persistence, R5 restricted-access denial/presigned proof, R6 clean deployment, R8 failure diagnosis/recovery record, cost estimate, and cleanup checklist.
-
-## Deliverables still pending
-
-- Final report and PDF: `submission/milestone-c/report/` and `submission/milestone-c/final/` are empty.
-- As-built architecture diagram: pending.
-- T1–T8 test records: pending.
-- Cost analysis and cleanup checklist: pending (R8 inventory captures exist; no cost estimate or cleanup checklist file exists).
-- References, contribution log, AI-assistance declaration: pending.
-- Final package/archive: pending.
+1. Review and accept all new documentation; fill final six-member roster/contributions/dates/commits/evidence and complete the AI-assistance declaration (placeholders in report!).
+2. Run T1 with the current public endpoint; run R2 probes from an external unauthorized source; obtain R4 volume mapping from the authorized instance and perform stop/start only with explicit approval.
+3. If permitted by the lab, capture exact IAM policy/trust details read-only and seek instructor confirmation that the `ImplicitDeny` simulation satisfies the restricted-action requirement.
+4. Generate a configuration-specific Pricing Calculator estimate (S3 rate remains a planning assumption); perform any cleanup only with explicit approval after demonstration.
+5. Optionally regenerate the report PDF/final ZIP after documentation review; verify report page count (target 5–10 pages excluding cover/references/appendices).
+6. Commit/push only with explicit approval. No files were staged/committed/pushed; no AWS resources were modified.
 
 ## History
 
-- C0.1–C0.2: created `submission/milestone-c/` workspace and initial requirement tracking.
-- C1.1: local read-only AWS inventory blocked by `NoCredentials`; records saved in `evidence/00-baseline/C1.1-aws-readonly-inventory.md`.
-- C2.1–C2.2: S3 integration reconnaissance and attachment design documented in `evidence/05-r5-s3/C2.2-s3-attachment-design.md`.
-- Later repository work: implemented S3 attachments with tests; captured R1–R8 evidence screenshots; added `scripts/aws/inspect-resources.sh` (R7); added `MC-R6-01-docker-build-measurement.txt` (R6).
-- 2026-12-16 tracking reconciliation: current state includes nine untracked R6 PNGs and nine untracked R8 PNGs (the R8 captures appeared during this reconciliation and are recorded as untracked local files pending review).
-- 2026-12-16 tracking update: updated `PROJECT_STATUS.md`, `submission/milestone-c/evidence-index.md`, and `AGENTS.md` with actual files, Git tracking status, and honest remaining gaps. No application, config, evidence, or other documentation files were changed.
+- C0.1–C0.2: workspace and initial requirement tracking created.
+- C1.1: local read-only AWS inventory blocked by `NoCredentials`; blocker record saved.
+- C2.1–C2.2: S3 integration reconnaissance and attachment design documented.
+- Later work: S3 attachments implemented with tests; R1–R7 evidence screenshots captured; `scripts/aws/inspect-resources.sh` added; `MC-R6-01-docker-build-measurement.txt` added.
+- 2026-12-16: tracking reconciliation; R6/R8 PNGs later confirmed tracked at HEAD `4238bee`.
+- 2026-12-17: final documentation phase completed locally: reconciled README/status/evidence index; created report, T1–T8 records, architecture diagram, research decisions/measurement summary, permission matrix, cost estimate, untested cleanup checklist, and submission checklist. Existing evidence images, Milestone B package, and archive untouched; no AWS actions; no commit/push.
+- 2026-12-17: Stage 1 closure attempt recorded owner-dependent T1/R2/R4 tests as NOT TESTED/INCONCLUSIVE; verified isolated local Compose deployment and DB failure/recovery; reviewed public AWS pricing sources; documented cleanup checklist classifications without execution. Stage 1 remains incomplete.

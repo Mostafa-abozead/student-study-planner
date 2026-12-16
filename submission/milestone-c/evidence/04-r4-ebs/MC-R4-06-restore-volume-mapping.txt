@@ -1,0 +1,51 @@
+R4 / T5 — Restored EBS volume-to-database mapping
+
+Status: INCONCLUSIVE — existing evidence does not establish the full required
+mapping, and live AWS/instance inspection was unavailable. No EBS resources or
+production services were changed.
+Review date: 2026-12-17
+
+Required chain
+Restored Volume ID -> EC2 attachment/device -> NVMe serial/device -> mount
+point -> Docker bind mount -> restore-test database -> expected restored row.
+
+Existing evidence reviewed
+- MC-R4-03 shows the restored volume attached to the EC2 instance at a requested
+  device name.
+- MC-R4-04 shows two data-sized NVMe devices, one mounted at
+  /mnt/study-data and another unmounted. It does not show the NVMe serial or
+  EBS volume ID for the mounted device.
+- MC-R4-05 shows restore-test-db has a tasks table and the
+  EBS-PERSISTENCE-TEST row.
+- MC-R6-04 shows the application's data bind mount on a data device, but does
+  not prove that this is the restored volume used by restore-test-db.
+
+Because the OS-level device-to-volume identity is missing, the screenshots
+cannot prove that the restored volume (rather than the original data volume)
+backs the mounted restore-test database. T5 must remain INCONCLUSIVE until the
+chain is captured. Historical console/OS captures are not current live state.
+
+Read-only owner procedure (run from the authorized EC2 host/account; do not
+format, mount, detach, or alter any volume):
+
+  aws ec2 describe-volumes --region us-east-1 --volume-ids <RESTORED_VOLUME_ID> \
+    --query 'Volumes[0].{VolumeId:VolumeId,SnapshotId:SnapshotId,Attachments:Attachments[].{InstanceId:InstanceId,Device:Device,State:State}}' \
+    --output json
+  lsblk -o NAME,SERIAL,SIZE,FSTYPE,UUID,MOUNTPOINTS
+  sudo ebsnvme-id /dev/<NVME_DEVICE_FROM_LSBLK>
+  findmnt --target /mnt/study-data
+  docker inspect restore-test-db --format '{{json .Mounts}}'
+  docker exec restore-test-db psql -U <DB_USER> -d <DB_NAME> \
+    -c "SELECT id, title, course, status FROM tasks WHERE title='EBS-PERSISTENCE-TEST';"
+
+The attached instance ID/device from DescribeVolumes must agree with the
+instance and NVMe serial. The NVMe serial must map to the device shown by
+findmnt. The Docker mount source must be a path under the restored volume mount,
+and the final query must return the expected row. Capture only the relevant
+sanitized fields; redact credentials and account identifiers.
+
+Expected result: every link in the chain matches and the expected restored row
+is readable from that exact volume.
+Actual result: INCONCLUSIVE — the live commands above were not run; AWS CLI
+credentials are unavailable here.
+PASS/FAIL: INCONCLUSIVE.

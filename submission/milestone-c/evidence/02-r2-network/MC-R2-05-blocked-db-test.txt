@@ -1,0 +1,39 @@
+R2 / T6 — External database-port restriction
+
+Status: NOT TESTED — current endpoint and a verified external test source were
+unavailable. No AWS credentials were available for current endpoint discovery.
+Prepared: 2026-12-17
+
+Objective
+From a machine genuinely outside the EC2 instance and its VPC, confirm that
+public TCP/5432 cannot be reached and that the allowed public HTTP application
+path remains functional. A test from inside EC2 or the Docker network is not
+evidence of an external block.
+
+Endpoint context
+Current public host: <CURRENT_PUBLIC_EC2_DNS_OR_IP>
+External test machine/network: <DESCRIBE WITHOUT RECORDING A PRIVATE ADDRESS>
+Run date/time UTC: <FILL WHEN EXECUTED>
+
+Steps (run from the external test machine after filling the current host):
+
+  PUBLIC_HOST='<CURRENT_PUBLIC_EC2_DNS_OR_IP>'
+  curl -sS -o /dev/null -w 'GET /health HTTP %{http_code}\n' \
+    "http://$PUBLIC_HOST/health"
+  nc -vz -w 5 "$PUBLIC_HOST" 5432
+  printf 'nc exit status: %s\n' "$?"
+
+Expected
+- HTTP is allowed and returns 200. This is the allowed-path control.
+- TCP/5432 connection fails from this genuinely external source (normally a
+  timeout when the SG drops the traffic). Record the exact nc message and
+  exit status; do not convert an unexecuted or ambiguous result into PASS.
+
+Actual result: NOT TESTED — no current public host/test source available.
+PASS/FAIL: NOT TESTED.
+Prior evidence: MC-R2-04 shows no 5432 ingress rule; MC-R1-03 and MC-R6-02
+show earlier allowed HTTP/health results. Configuration and prior success do
+not replace a current external probe.
+
+Privacy/safety: TCP connect probe only; do not send database credentials or
+attempt a database login. Do not record private IPs, account IDs, or secrets.

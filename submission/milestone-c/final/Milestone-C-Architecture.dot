@@ -1,0 +1,151 @@
+digraph MilestoneCArchitecture {
+  graph [
+    rankdir=TB,
+    bgcolor="white",
+    pad="0.25",
+    nodesep="0.32",
+    ranksep="0.38",
+    compound=true,
+    splines=polyline,
+    fontname="Arial",
+    fontsize=18,
+    label="Student Study Planner — Milestone C as-built AWS architecture (captured 2026-12-16; no independent live revalidation)\nDeployed resources are drawn solid; conceptual/unused/not-deployed items are dashed or explicitly marked",
+    labelloc=t,
+    labeljust=c
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="Arial",
+    fontsize=11,
+    color="#64748B",
+    fillcolor="#F8FAFC",
+    fontcolor="#172033",
+    margin="0.14,0.10",
+    penwidth=1.2
+  ];
+  edge [
+    fontname="Arial",
+    fontsize=9,
+    color="#486581",
+    fontcolor="#334155",
+    penwidth=1.2,
+    arrowsize=0.65
+  ];
+
+  browser [label="Student web browser\n(public internet)", fillcolor="#EAF2FF", color="#4F79B8"];
+  public_ip [label="EC2 public IPv4 address (dynamic after stop/start)\nCaptured: 3.238.89.157 (R1/R5/R6/R7)\nand 3.218.143.114 (R6-04/R8-01)", fillcolor="#EAF2FF", color="#4F79B8"];
+
+  subgraph cluster_aws {
+    label="AWS Region: us-east-1";
+    fontname="Arial";
+    fontsize=15;
+    color="#4F79B8";
+    penwidth=1.6;
+    style="rounded";
+    margin=14;
+
+    subgraph cluster_vpc {
+      label="Custom VPC vpc-013a17ff76dea6c59 — 10.20.0.0/16";
+      fontname="Arial";
+      fontsize=14;
+      color="#6E8FB5";
+      style="rounded";
+      margin=12;
+
+      igw [label="Internet Gateway\nigw-003ea406b77452827\n(attached to VPC)", fillcolor="#EAF2FF", color="#4F79B8"];
+
+      subgraph cluster_public {
+        label="Public subnet 10.20.1.0/24 — us-east-1a (hosts Compose stack)";
+        fontname="Arial";
+        fontsize=12;
+        color="#3B8B83";
+        style="rounded,filled";
+        fillcolor="#F3FBFA";
+        margin=10;
+
+        public_rt [label="Public route table\nlocal 10.20.0.0/16\n0.0.0.0/0 → igw-003ea406b77452827", fillcolor="#FFFFFF"];
+        sg [label="Security Group sg-0c87bae3546ee0684\nIngress: TCP 80 from 0.0.0.0/0\nTCP 22 from prefix list + 154.181.132.135/32\nNo TCP 5432 ingress rule", fillcolor="#FFF8E8", color="#C58A36"];
+
+        subgraph cluster_ec2 {
+          label="Amazon EC2 instance i-07cebb64a1b4a26b3 — t3.small — us-east-1a\nPrivate IP 10.20.1.170 — running, 3/3 status checks";
+          fontname="Arial";
+          fontsize=11;
+          color="#4F79B8";
+          style="rounded";
+          fillcolor="#FFFFFF";
+          margin=8;
+
+          iam [label="Instance profile LabInstanceProfile\nRole LabRole (7 attached policies)\nNo static access keys", fillcolor="#FFF4E5", color="#C58A36"];
+
+          subgraph cluster_compose {
+            label="Docker Compose on EC2 host (project student-study-planner)";
+            fontname="Arial";
+            fontsize=11;
+            color="#64748B";
+            style="rounded";
+            fillcolor="#F8FAFC";
+            margin=8;
+
+            web [label="web container\nFlask + Gunicorn\nnon-root app user (uid 999)\ninternal port 8000\npublished host port 80", fillcolor="#E7F7F5", color="#3B8B83"];
+            compose_net [label="Compose network\nstudent-study-planner_default", shape=component, fillcolor="#F1F5F9"];
+            db [label="db container\nPostgreSQL 16-alpine\ninternal port 5432 ONLY\nnot published to host", fillcolor="#F1EDFA", color="#8067A8"];
+
+            web -> compose_net [label="SQL over\ndb:5432"];
+            compose_net -> db;
+          }
+
+          host_data [label="Host EBS mount\n/mnt/study-data\nXFS on /dev/nvme1n1", shape=cylinder, fillcolor="#F0FDF4", color="#4F946B"];
+          db -> host_data [label="bind mount\n/mnt/study-data/postgres\n→ /var/lib/postgresql/data", style=dashed];
+        }
+
+        public_rt -> igw [label="default route\n0.0.0.0/0"];
+        igw -> sg [label="HTTP 80\n(public path)"];
+        sg -> web [label="EC2 host port 80\nforwarded to web:8000"];
+        iam -> web [style=dashed, label="instance role\ncredentials"];
+      }
+
+      subgraph cluster_private {
+        label="Private subnet 10.20.2.0/24 — us-east-1a\nCreated as conceptual internal-tier placement — NO workload deployed";
+        fontname="Arial";
+        fontsize=11;
+        color="#94A3B8";
+        style="rounded,dashed";
+        fillcolor="#FAFAFA";
+        margin=10;
+
+        private_rt [label="Private route table\nlocal 10.20.0.0/16 only\nNo route to IGW — no NAT Gateway", fillcolor="#FFFFFF", style="rounded,dashed"];
+        private_note [label="NOT DEPLOYED HERE:\nno EC2 instance, no RDS database, no NAT Gateway", fillcolor="#FFFFFF", style="rounded,dashed", fontcolor="#475569"];
+      }
+    }
+
+    ebs_data [label="EBS data volume vol-026424a47d8678b69\n20 GiB gp3 — us-east-1a\nattached /dev/sdf (NVMe /dev/nvme1n1)", shape=cylinder, fillcolor="#F0FDF4", color="#4F946B"];
+    ebs_restore [label="Restore-test EBS volume vol-09af7c0a174d357f0\n20 GiB gp3 — attached (from snapshot)", shape=cylinder, fillcolor="#F0FDF4", color="#4F946B", style="rounded,dashed"];
+    ebs_root [label="EC2 root volume\n8 GiB gp3 (inventory MC-R8-05)", shape=cylinder, fillcolor="#F0FDF4", color="#4F946B"];
+    snapshot [label="EBS snapshot snap-055ff8d0859a2e24e\n20 GiB — completed 100%\nsource: vol-026424a47d8678b69", shape=cylinder, fillcolor="#EAF2FF", color="#4F79B8"];
+
+    s3 [label="Private S3 bucket (name not reproduced here)\nRegion us-east-1 — Versioning Enabled\nBlock Public Access: all 4 settings ON\nNo bucket policy captured\nKey tasks/1/attachment: 2 versions\n(124 B current, 90 B previous)", shape=cylinder, fillcolor="#FFF4E5", color="#C58A36"];
+
+    iam_s3_note [label="IAM access pattern captured:\nS3 inventory/list via LabRole credentials (MC-R5-07)\nApplication uses boto3 default credential chain\n(no keys in source/Compose/image)", fillcolor="#FFF4E5", color="#C58A36"];
+  }
+
+  browser -> public_ip [label="HTTP :80"];
+  public_ip -> sg [label="allowed TCP 80"];
+
+  ebs_data -> host_data [label="attached to EC2", style=dashed, dir=both];
+  ebs_root -> web [label="EC2 instance root volume\n(separate from data volume)", style=dashed, arrowhead=none, lhead=cluster_ec2];
+  snapshot -> ebs_restore [label="restored to", style=dashed];
+  ebs_data -> snapshot [label="snapshot source", style=dashed];
+
+  web -> s3 [label="PutObject / GetObject\npresigned GET redirect\nvia instance role", color="#C58A36", fontcolor="#8A5A1E", constraint=false];
+  browser -> s3 [label="presigned GET over HTTPS\n(short-lived URL; inferred from code + download capture)", style=dashed, color="#C58A36", fontcolor="#8A5A1E", constraint=false];
+  iam -> s3 [label="authorizes application access\n(exact policy actions not captured)", style=dashed, color="#C58A36", fontcolor="#8A5A1E"];
+  s3 -> iam_s3_note [style=dotted, arrowhead=none];
+
+  observe [label="Operational observations (captured):\nEC2 status checks OK; CloudWatch CPUUtilization datapoints\n(Metric Math average/max); docker stats; Compose health;\ncontainer logs; S3/EBS inventory. No CloudWatch alarms configured.", fillcolor="#F1F5F9", style="rounded,dashed"];
+  iam -> observe [style=dotted, arrowhead=none, label="operations"];
+
+  not_deployed [label="Not deployed / not evidenced:\nNAT Gateway · private-subnet workload · ALB/HTTPS reverse proxy\nS3 static website · route53 · RDS · Kubernetes", fillcolor="#FFFFFF", style="rounded,dashed", fontcolor="#64748B"];
+  not_deployed_note [label="Actual deployment = one EC2 instance in the public subnet\nrunning both Compose services. Private subnet is configuration only.", fillcolor="#FFFFFF", style="rounded,dashed", fontcolor="#64748B"];
+  not_deployed -> not_deployed_note [style=dotted, arrowhead=none];
+}

@@ -1,0 +1,58 @@
+R8 / T8 — Isolated database failure diagnosis and recovery
+
+Objective
+In a disposable, isolated Compose project, stop its database service, confirm
+the app health endpoint and Docker health check detect the failure, use logs to
+identify the cause, restart the database, and confirm health and saved data
+recover. The production EC2 application and its volumes were not used.
+
+Date/time: 2026-12-16 22:36Z–22:39Z (UTC; host local date 2026-12-17)
+Environment: same isolated project documented in MC-R6-11; project-specific
+network, containers and named volume. Database failure was introduced only in
+that test stack. No AWS resource or production service was touched.
+
+Exact test steps/commands
+1. Start clean stack and verify initial healthy states:
+   `docker compose ... up -d --wait --wait-timeout 180`
+2. Introduce the isolated failure:
+   `docker compose ... stop db`
+3. Probe the app:
+   `curl -sS -o health-failed.json -w '%{http_code}' http://127.0.0.1:18500/health`
+4. Inspect the web container health state:
+   `docker inspect --format '{{.State.Health.Status}}' <isolated-web-container>`
+5. Inspect application logs:
+   `docker logs --tail 250 <isolated-web-container>`
+6. Recover:
+   `docker compose ... start db`
+   `docker compose ... up -d --wait --wait-timeout 180`
+7. Recheck `/health`, web/db health, and GET the same task detail created in
+   MC-R6-11. Stop only the two isolated test containers afterward; retain the
+   test volume.
+
+Expected
+When db is stopped, /health returns 503 with database=unavailable, the web
+container becomes unhealthy, and logs identify the database connection failure.
+After db starts, both services become healthy, /health returns 200 with
+database=connected, and the updated test record is still present.
+
+Actual
+- Initial db/web health: healthy/healthy.
+- After stopping isolated db: /health HTTP 503; response reported
+  database=unavailable; web health became unhealthy.
+- Diagnostic: direct retained-container log inspection showed
+  `Database health check failed` and psycopg/SQLAlchemy `OperationalError:
+  Temporary failure in name resolution`. This matches the intentionally stopped
+  Compose db service, which removed its service DNS target.
+- The first `docker compose logs --tail=100 web` substring check printed FAIL
+  for the expected application message. Follow-up read-only
+  `docker logs --tail 250` inspection found the exact message and OperationalError;
+  the initial log-slice assertion was a false negative, not absence of logs.
+- After `docker compose start db` and `up -d --wait`: both services healthy;
+  /health HTTP 200 and database=connected; GET of the same updated task HTTP 200
+  with final title still present.
+- Recovery/log test result: PASS after the direct retained-log follow-up.
+
+PASS/FAIL: PASS (isolated test; initial log-window assertion limitation above).
+No production container, production volume, or AWS resource was stopped,
+restarted, detached, or modified. The isolated containers were stopped after
+the test and not removed; the isolated volume remains.
