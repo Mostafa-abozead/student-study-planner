@@ -21,6 +21,7 @@ secrets/
 *.pfx
 tests/
 docs/
+submission/
 instance/
 data/
 uploads/

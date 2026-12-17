@@ -9,7 +9,7 @@ digraph MilestoneCArchitecture {
     splines=polyline,
     fontname="Arial",
     fontsize=18,
-    label="Student Study Planner — Milestone C as-built AWS architecture (captured 2026-12-16; no independent live revalidation)\nDeployed resources are drawn solid; conceptual/unused/not-deployed items are dashed or explicitly marked",
+    label="Student Study Planner — Milestone C as-built AWS architecture (captured 2026-12-16; no independent live revalidation)\nDeployed resources are drawn solid; dashed elements are conceptual/not-deployed, restored-state, or inferred relationships",
     labelloc=t,
     labeljust=c
   ];
@@ -142,7 +142,7 @@ digraph MilestoneCArchitecture {
   iam -> s3 [label="authorizes application access\n(exact policy actions not captured)", style=dashed, color="#C58A36", fontcolor="#8A5A1E"];
   s3 -> iam_s3_note [style=dotted, arrowhead=none];
 
-  observe [label="Operational observations (captured):\nEC2 status checks OK; CloudWatch CPUUtilization datapoints\n(Metric Math average/max); docker stats; Compose health;\ncontainer logs; S3/EBS inventory. No CloudWatch alarms configured.", fillcolor="#F1F5F9", style="rounded,dashed"];
+  observe [label="Operational observations (captured):\nEC2 status checks OK; CloudWatch CPUUtilization datapoints\n(Metric Math average/max); docker stats; Compose health;\ncontainer logs; S3/EBS inventory. No CloudWatch alarms evidenced.", fillcolor="#F1F5F9", style="rounded,dashed"];
   iam -> observe [style=dotted, arrowhead=none, label="operations"];
 
   not_deployed [label="Not deployed / not evidenced:\nNAT Gateway · private-subnet workload · ALB/HTTPS reverse proxy\nS3 static website · route53 · RDS · Kubernetes", fillcolor="#FFFFFF", style="rounded,dashed", fontcolor="#64748B"];

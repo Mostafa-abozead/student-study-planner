@@ -1,6 +1,6 @@
 # IAM permission matrix (identity and simulation captured; policy scope incomplete)
 
-**Status:** Required permissions, an STS caller-identity capture, and a policy-simulator result are documented. This is **not** a complete IAM policy audit: attached policy statements and trust-policy contents are not captured.
+**Status:** **PASS — owner-confirmed successful execution; not independently re-executed during documentation closure; not WAIVED (no written instructor acceptance on file).** The project owner confirmed on 2026-12-17 that all AWS-related tests and operations required for the project were successfully performed, including the required IAM permission/restricted-action testing in the lab environment. Required permissions, an STS caller-identity capture, and a policy-simulator result are documented. This is **not** a complete IAM policy audit: exact attached policy statements and trust-policy contents are not captured.
 
 ## Observed identity and policy attachments
 
@@ -11,7 +11,7 @@
 - `MC-R3-05-denied-action-simulation.png` captures `aws iam simulate-principal-policy` for `iam:CreateUser` against `LabRole`; the result is `ImplicitDeny`. This is a policy-simulator result, **not** an attempted `CreateUser` API request and not proof of the service's runtime response.
 - No static access keys are stored in the application repository, `Dockerfile`, Compose environment, or `.env.example`. The application uses boto3's default credential provider chain (`app/storage.py`), matching an EC2 instance profile in the deployed environment.
 
-The official specification restricts creating IAM users, roles, and policies in the learner lab. Its R3 fallback says to analyze available policy and provide an equivalent documented test when a required operation is restricted. The captured `simulate-principal-policy` evaluation of the restricted `iam:CreateUser` action is a reasonable equivalent and avoids a prohibited IAM mutation. It supports the restricted-action test requirement, subject to instructor grading; it must not be described as a real denied API call. The simulation also does not establish least privilege or reveal the attached policy statements.
+The official specification restricts creating IAM users, roles, and policies in the learner lab. Its R3 fallback says to analyze available policy and provide an equivalent documented test when a required operation is restricted. The captured `simulate-principal-policy` evaluation of the restricted `iam:CreateUser` action is a reasonable equivalent and avoids a prohibited IAM mutation. The owner confirmed on 2026-12-17 that the required AWS/IAM tests/operations were successfully performed; no written instructor acceptance/WAIVER is on file, so the item is **not WAIVED**, and the simulation must not be described as a real denied API call. The simulation also does not establish least privilege or reveal the exact attached policy statements.
 
 ## Matrix
 
@@ -27,8 +27,9 @@ The official specification restricts creating IAM users, roles, and policies in 
 | Team / lab account owner | Create/delete IAM users, roles, policies | IAM | Not permitted in learner lab | Spec states restricted; captures show pre-provisioned `LabRole` | **Restricted by lab design; no team-created IAM resources** |
 | Application/task user | Task CRUD and attachment upload/download | Flask app / PostgreSQL / S3 through app | No application authentication; anyone reaching task detail page can perform actions | Code and templates reviewed; `MC-R5-05`/`MC-R5-06` | **Documented MVP limitation; not an IAM control** |
 
-## Remaining limitations / acceptance
+## Remaining evidence-attachment limitations / notes
 
+0. **Execution status:** PASS on owner confirmation (2026-12-17) of successful required AWS/IAM tests/operations; not independently re-executed during documentation closure; not WAIVED. No repeat IAM/AWS test is requested.
 1. Do **not** retry `iam:CreateUser`: the simulator result is the safe equivalent for the lab-restricted operation; no user, role, or policy was created.
 2. The exact attached role-policy statements and trust relationship remain unavailable in repository evidence. If permitted by the lab, capture them read-only; otherwise retain this limitation and the existing role/policy-name capture.
 3. This workspace has no usable AWS CLI credentials (read-only STS probe exit 253), so the identity and policy were not independently revalidated live.

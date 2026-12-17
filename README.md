@@ -2,6 +2,8 @@
 
 Student Study Planner is a server-rendered Flask/Jinja2 web application for university students to organize coursework tasks and optional study-document attachments. It is containerized with Docker Compose and deployed on a single Linux EC2 instance in a custom AWS VPC; PostgreSQL data is persisted on an attached EBS volume and task attachments are stored in a private, versioned S3 bucket.
 
+**Submission status:** Final documentation consolidation and repository-verifiable Milestone C QA are complete locally: Appendices B and C are completed from the archived Milestone A roster/scope and known AI-assistance records, with owner-only confirmation fields clearly marked. The package is **READY WITH OWNER INPUTS — not yet submission-ready**: the owner must confirm the active roster, each member's actual contribution/task, date, matching commit/evidence, and live-demo participation; confirm the Appendix C review/responsibility acknowledgement and any required per-member attribution or OpenCode model/version; confirm cleanup execution only if the course requires a tested-cleanup record; and approve Git staging/commit/push. See [Project status](PROJECT_STATUS.md) for authoritative status, limitations, and remaining owner actions.
+
 ## 1. Features and workflows
 
 - Create tasks with a title, course, description, due date, priority, and status.
@@ -12,7 +14,7 @@ Student Study Planner is a server-rendered Flask/Jinja2 web application for univ
 - Optional one-to-one task attachments: upload or replace a file, store metadata in PostgreSQL, and download via a short-lived presigned S3 GET URL redirect.
 - `GET /health` checks database connectivity and the expected `tasks` table; returns HTTP 503 on failure.
 
-Known MVP limitation: the application has **no authentication**. Anyone who can reach a task detail page can access that task's task actions and attachment upload/download actions. The S3 bucket is private and uses Block Public Access plus presigned URLs, but that does not provide per-user authorization.
+Known MVP limitation: the application has **no authentication**. Anyone who can reach a task detail page can access its task actions and attachment upload/download actions. The S3 bucket is private and uses Block Public Access plus presigned URLs, but that does not provide per-user authorization.
 
 ## 2. Technologies
 
@@ -25,11 +27,11 @@ Known MVP limitation: the application has **no authentication**. Anyone who can 
 
 ### Local Compose setup
 
-The browser connects to `http://127.0.0.1:5000` (`WEB_BIND_ADDRESS:WEB_PORT`), forwarded to the `web` container on port 8000. The `web` service connects to PostgreSQL at `db:5432` over the internal Compose network (`student-study-planner_default`). PostgreSQL port 5432 is **not published** to the host. Compose waits for the `db` health check before starting `web`; both services have health checks and `restart: unless-stopped`. Local PostgreSQL data is stored in the named Docker volume `postgres_data`.
+The browser connects to `http://127.0.0.1:5000` (`WEB_BIND_ADDRESS:WEB_PORT`), forwarded to the `web` container on port 8000. On startup, `web` runs `flask --app run init-db` and then starts Gunicorn. The `web` service connects to PostgreSQL at `db:5432` over the internal Compose network (`student-study-planner_default`). PostgreSQL port 5432 is **not published** to the host. Compose waits for the `db` health check before starting `web`; both services have health checks and `restart: unless-stopped`. Local PostgreSQL data is stored in the named Docker volume `postgres_data`, so it survives container recreation and plain `docker compose down` (see [Teardown and data safety](#11-teardown-and-data-safety)).
 
 ### Deployed AWS design
 
-Captured evidence (reviewed; no independent live AWS revalidation was performed during final documentation) shows:
+Captured evidence (reviewed; no independent live AWS revalidation was performed during documentation closure) shows:
 
 - One EC2 instance `i-07cebb64a1b4a26b3` (`t3.small`, `us-east-1a`, running) in the public subnet `10.20.1.0/24` of custom VPC `10.20.0.0/16`.
 - Public route table `0.0.0.0/0` to Internet Gateway `igw-003ea406b77452827`; private subnet `10.20.2.0/24` has a local-only route and hosts **no workload** (conceptual internal-tier placement; no NAT Gateway).
@@ -38,13 +40,24 @@ Captured evidence (reviewed; no independent live AWS revalidation was performed 
 - A private S3 bucket (region `us-east-1`) with versioning enabled, Block Public Access all on, and object key `tasks/<task_id>/attachment`; the `web` container uses boto3's default credential provider chain (instance role, no static keys) for `PutObject`/`GetObject`/presigned GET URL generation.
 - The EC2 public IPv4 address is dynamic after stop/start (captures show `3.238.89.157` and `3.218.143.114`); do not treat any captured address as permanent.
 
-See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot). Solid diagram elements are evidenced as deployed; dashed elements are conceptual/unused or restored-state; undeployed services are explicitly marked not deployed.
+See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot). Solid diagram elements are evidenced as deployed; dashed elements are conceptual/not-deployed, restored-state, or inferred relationships; undeployed services are explicitly marked not deployed.
+
+### Security boundaries and operational constraints
+
+- **No authentication or user isolation:** anyone who can reach a task page can view, edit, or delete tasks and use its attachment upload/download actions. The HTML forms also rely on plain POST requests with no CSRF tokens.
+- **Public endpoint is HTTP only:** the deployed setup publishes `web` on TCP port 80 with `0.0.0.0/0` ingress and no HTTPS reverse proxy or load balancer is evidenced. Public IPv4 is dynamic after EC2 stop/start; no Elastic IP is evidenced.
+- **Database isolation:** PostgreSQL port 5432 is unpublished in Compose and has no Security Group ingress rule. The private subnet has no workload and no NAT Gateway; the lab session may end/reset the instance.
+- **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks only filename extension, client-declared MIME type, and size (not file magic bytes); re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
+- **Availability/operations:** this is a single-instance deployment with no high availability; `restart: unless-stopped` and Compose health checks cover container-level failures only, and no CloudWatch alarms are evidenced. Cleanup is an approval-gated plan, not an executed action in the records.
+- **Configuration hygiene:** keep credentials only in an untracked `.env`; do not commit it or paste secrets into logs/issues. `docker compose config` expands environment values (including the database password), so avoid sharing its raw output.
 
 ## 4. Repository structure
 
 ```text
+run.py                            Flask app entry point (`run:app` for Gunicorn, `--app run` for Flask CLI)
 app/                              Flask app, routes, models, validation, S3 storage helpers, templates
 tests/                            Pytest tests (in-memory SQLite; fake S3 client for attachments)
+pytest.ini                        Pytest test path configuration
 Dockerfile                        Flask/Gunicorn container image
 .dockerignore                     Build-context exclusions
 compose.yaml                      Local web + PostgreSQL Compose stack
@@ -64,7 +77,7 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
 
 ## 5. Prerequisites
 
-- **Local containers:** Docker Engine with the Docker Compose plugin.
+- **Local containers:** Docker Engine with a recent Docker Compose plugin (the `compose.ec2.yaml` override uses the Compose `!override` YAML tag).
 - **Local Python/tests:** Python 3.12 and packages in `requirements.txt`. The test suite uses in-memory SQLite and a fake S3 client; it is not a PostgreSQL/S3 integration test.
 - **AWS deployment:** an AWS learner-lab account in a permitted region (`us-east-1` or `us-west-2`), an EC2 instance with the pre-provisioned `LabInstanceProfile`/`LabRole`, an attached EBS data volume, and AWS CLI v2 for inventory. Never place credentials in source, `.env.example`, images, or Git.
 
@@ -75,7 +88,8 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
    ```bash
    cp .env.example .env
    # Edit .env: set POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD (URL-safe).
-   # Leave S3_BUCKET_NAME/AWS_REGION empty to disable attachment routes locally.
+   # Leave S3_BUCKET_NAME/AWS_REGION empty to keep attachment actions unavailable
+   # (HTTP 503 configuration error) while normal task workflows still run.
    ```
 
 2. Validate and start the local stack:
@@ -87,10 +101,15 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
    docker compose ps
    ```
 
-3. Open <http://127.0.0.1:5000/tasks> and check health at <http://127.0.0.1:5000/health>. Inspect logs with:
+   `docker compose config` expands environment values, including the database password; do not share its raw output.
+
+3. Open <http://127.0.0.1:5000/tasks> and check health at <http://127.0.0.1:5000/health>. Inspect logs or restart/recreate one service without deleting the `postgres_data` named volume with:
 
    ```bash
+   curl -i http://127.0.0.1:5000/health
    docker compose logs -f web db
+   docker compose restart web
+   docker compose up -d --force-recreate web
    ```
 
 4. Run tests:
@@ -100,7 +119,7 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
    python -m pytest -q
    ```
 
-   Documentation-phase local check on 2026-12-17: `92 passed in 2.41s`. These tests use SQLite/fake S3 only; PostgreSQL Compose and AWS behavior require separate verification.
+   Earlier documentation-phase local check (not re-run during documentation closure): `92 passed in 2.41s`. These tests use SQLite/fake S3 only; PostgreSQL Compose and AWS behavior are separate. The project owner confirmed on 2026-12-17 that all required AWS-related tests/operations were successfully performed (not independently re-executed during documentation closure).
 
 ## 7. Configuration
 
@@ -115,8 +134,8 @@ Environment variables are defined in `.env.example`, `compose.yaml`, and `compos
 | `WEB_BIND_ADDRESS` | Local host bind address (default `127.0.0.1`); ignored for EC2 publish override |
 | `EBS_DATA_DIR` | EC2-only required host directory on the mounted EBS volume, e.g. `/mnt/study-data/postgres`; Compose refuses to start the override when unset |
 | `DATABASE_URL` | SQLAlchemy URL; Compose constructs it as PostgreSQL at `db:5432`; direct Flask execution needs it in the environment |
-| `S3_BUCKET_NAME` | Private S3 bucket for task attachments; leave empty to keep attachments disabled |
-| `AWS_REGION` | AWS region for S3 (for example `us-east-1`); leave empty to keep attachments disabled |
+| `S3_BUCKET_NAME` | Private S3 bucket for task attachments; leave empty to keep attachment actions unavailable (HTTP 503 configuration error) while task workflows run |
+| `AWS_REGION` | AWS region for S3 (for example `us-east-1`); leave empty to keep attachment actions unavailable while task workflows run |
 | `S3_PRESIGN_EXPIRES_SECONDS` | Presigned download URL lifetime; default `300`, maximum `604800` |
 | `S3_MAX_UPLOAD_BYTES` | Maximum attachment size in bytes; default `5242880` (5 MB) |
 
@@ -141,7 +160,7 @@ Optional S3 configuration is read lazily: task workflows work without S3, and at
 
 ## 9. AWS deployment (reconstructed procedure)
 
-The following procedure matches the repository configuration and the captured as-built resources. It is a reconstruction; the original bootstrap command transcript and AMI ID were not captured, so do not claim this procedure was re-executed unless actually performed.
+The following procedure matches the repository configuration and the captured as-built resources. It is a reconstruction; the instance AMI ID is captured in `submission/milestone-c/evidence/01-r1-ec2/MC-R1-04-ec2-ami-details.png`, but the original bootstrap command transcript was not attached. The owner confirmed on 2026-12-17 that all required AWS-related deployment/test operations were successfully performed; do not claim this documentation procedure was re-executed during closure.
 
 1. In `us-east-1` (or permitted `us-west-2`), use the existing custom VPC/subnets/Security Group and `LabInstanceProfile`/`LabRole` from the evidence; do not create chargeable resources or change IAM/network permissions without approval.
 2. Launch/verify a Linux EC2 instance in the public subnet with the lab instance profile. Attach a separate gp3 EBS data volume in the same Availability Zone, format and mount it (captured mount point `/mnt/study-data`), and create the database directory (for example `/mnt/study-data/postgres`).
@@ -159,7 +178,7 @@ The following procedure matches the repository configuration and the captured as
    S3_MAX_UPLOAD_BYTES=5242880
    ```
 
-5. Start/redeploy with the EC2 override (one command at a time during approved maintenance):
+5. Start/redeploy from the repository root with the EC2 override (Compose loads the untracked `.env`; one command at a time during approved maintenance):
 
    ```bash
    docker compose -f compose.yaml -f compose.ec2.yaml config
@@ -170,7 +189,7 @@ The following procedure matches the repository configuration and the captured as
 
 6. Verify the public endpoint using the instance's **current** public IPv4 address (it changes after stop/start): `http://<current-public-ip>/health` and `/tasks`. Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
 
-For attachment upload, the EC2 instance role must permit the needed S3 operations on the bucket/key prefix (the observed `LabRole` allows application access; exact policy actions and a denied-action test were not captured). See [IAM permission matrix](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md).
+For attachment upload, the EC2 instance role must permit the needed S3 operations on the bucket/key prefix (the observed `LabRole` allows application access; exact policy actions and an actual denied-action API call were not captured, though a policy-simulator `ImplicitDeny` result is recorded; the owner confirmed required IAM/security tests were successfully executed). See [IAM permission matrix](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md).
 
 ## 10. Troubleshooting
 
@@ -194,13 +213,13 @@ docker compose down
 
 This stops/removes local containers/networks but preserves the `postgres_data` named volume. **Do not use `docker compose down -v` or delete the volume unless permanent local database deletion is explicitly approved.** To stop only a service, use `docker compose stop <service>`.
 
-**EC2/AWS:** stop containers on the instance without deleting EBS data:
+**EC2/AWS:** run from the repository root with `.env` configured, and stop containers on the instance without deleting EBS data:
 
 ```bash
 docker compose -f compose.yaml -f compose.ec2.yaml down
 ```
 
-Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned S3 bucket cleanup, VPC/IGW/subnets/Security Group, billing verification) is destructive and requires explicit owner/instructor approval after the demonstration and evidence preservation. Follow the **untested** [cleanup checklist](submission/milestone-c/evidence/08-r8-operations/MC-R8-12-cleanup-checklist.md) and never delete pre-provisioned `LabRole`/`LabInstanceProfile`. Preserve `submission/milestone-b/` and `docs/archive/` unchanged.
+Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned S3 bucket cleanup, VPC/IGW/subnets/Security Group, billing verification) is destructive and requires explicit owner/instructor approval after the demonstration and evidence preservation. Follow the **untested/approval-gated** [cleanup checklist](submission/milestone-c/evidence/08-r8-operations/MC-R8-12-cleanup-checklist.md) and never delete pre-provisioned `LabRole`/`LabInstanceProfile`. Cleanup execution is not specifically established by the general owner confirmation, so no cleanup completion is claimed. Preserve `submission/milestone-b/` and `docs/archive/` unchanged.
 
 ## 12. Documentation and submission links
 

@@ -28,7 +28,8 @@
 
 ## Evidence
 
-- **Measured/captured (operator screenshots, reviewed, not independently re-run):** one EC2 instance `i-07cebb64a1b4a26b3`, `t3.small`, `us-east-1a`, running with 3/3 status checks (`MC-R1-01`, `MC-R1-02`); VPC `10.20.0.0/16`, public subnet `10.20.1.0/24`, private subnet `10.20.2.0/24`, public default route to `igw-003ea406b77452827`, private local-only route (`MC-R2-01`–`MC-R2-04`); both containers on one host and Compose network (`MC-R6-05`), PostgreSQL port unpublished (`MC-R6-02`).
+- **Measured/observed (static repository inspection; not runtime):** `compose.yaml` defines `web` and `db` on one Compose network with PostgreSQL (`db:5432`) unpublished; `compose.ec2.yaml` publishes `web` on host port 80 and binds the EBS data directory into `db`.
+- **Measured/observed (captured operator screenshots, reviewed; not independently re-run):** one EC2 instance `i-07cebb64a1b4a26b3`, `t3.small`, `us-east-1a`, running with 3/3 status checks (`MC-R1-01`, `MC-R1-02`); VPC `10.20.0.0/16`, public subnet `10.20.1.0/24`, private subnet `10.20.2.0/24`, public default route to `igw-003ea406b77452827`, private local-only route (`MC-R2-01`–`MC-R2-04`); both containers on one host and Compose network (`MC-R6-05`), PostgreSQL port unpublished (`MC-R6-02`).
 - **Estimated:** Additional instance in the private subnet roughly doubles the EC2 compute line and requires extra EBS or shared storage; managed services would add separate charges and configuration not costed here. See `submission/milestone-c/evidence/08-r8-operations/MC-R8-11-cost-estimate.md`.
 - **Opinion:** For a course MVP with short lab sessions and a small dataset, a single-instance Compose deployment is easier to reproduce and defend than a multi-tier managed deployment.
 
