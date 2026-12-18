@@ -4,7 +4,7 @@
 **Course:** CSE363 Cloud Computing Project  
 **Team contribution period:** 10–18 December 2026  
 **Record prepared:** 18 December 2026  
-**Basis:** Team owner's confirmation on 18 December 2026 that all six listed members worked collaboratively on the project as a whole, each understood the full project, and the work was not tracked as isolated individual tasks. The focus areas below organize the shared work; they are not claims of exclusive ownership or exact per-day activity.
+**Basis:** Team owner's confirmation on 18 December 2026 that all six listed members worked collaboratively on the project as a whole, each understood the full project, and the work was not tracked as isolated individual tasks. On 18 December 2026, the owner also confirmed that all six members reviewed and approved the roster/shared-contribution summary and confirmed their participation in the required live demonstration. The focus areas below organize the shared work; they are not claims of exclusive ownership or exact per-day activity.
 
 ## Team members and shared contribution
 
@@ -32,5 +32,5 @@ The team confirms the collaboration period as **10–18 December 2026**. Exact d
 
 ## Team confirmation
 
-This log records the team's stated shared-work arrangement and the confirmed project activity window. Before submission, the team should review the names/spellings and confirm any course-required live-demonstration participation or individual sign-off.
+This log records the team's stated shared-work arrangement and the confirmed project activity window. On 18 December 2026, the owner confirmed that all six members reviewed and approved the names/spellings and shared-work description, confirmed live-demonstration participation, and acknowledged responsibility for the submitted work and its AI-assisted content. Individual task dates and commit ownership remain untracked and are not invented.
 
