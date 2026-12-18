@@ -16,7 +16,7 @@ This is the Milestone B deployment running on the EC2 instance with Docker Compo
 - The EC2 public IPv4 address is **dynamic**: the Learner Lab stops the instance at the end of each session (up to 4 hours) and the address changes after a stop/start. If the link does not respond, the instance may be stopped or the address may have changed; the current address is read from the EC2 console or AWS CLI.
 - Evidence for the deployment is under `submission/milestone-b/`.
 
-**Submission status:** Final documentation consolidation and repository-verifiable Milestone C QA are complete locally: Appendices B and C are completed from the archived Milestone A roster/scope and known AI-assistance records, with owner-only confirmation fields clearly marked. The package is **READY WITH OWNER INPUTS — not yet submission-ready**: the owner must confirm the active roster, each member's actual contribution/task, date, matching commit/evidence, and live-demo participation; confirm the Appendix C review/responsibility acknowledgement and any required per-member attribution or OpenCode model/version; confirm cleanup execution only if the course requires a tested-cleanup record; and approve Git staging/commit/push. See [Project status](PROJECT_STATUS.md) for authoritative status, limitations, and remaining owner actions.
+**Submission status:** Milestone C documentation is being aligned with the team's confirmed shared-work arrangement. The six members collaborated across the project during **10–18 December 2026**; see [Team Contribution Log](submission/milestone-c/CONTRIBUTIONS.md) and Appendix B in the report. The log uses shared contribution areas rather than invented individual daily tasks or commit attribution. Test outcomes remain based on existing captured evidence and the owner's prior execution confirmation; cleanup remains **NOT TESTED** in attached records and approval-gated. The Markdown report has been updated; the rendered PDF must be regenerated before submission. Appendix C review/responsibility acknowledgement and any course-required per-member AI attribution remain to be confirmed. See [Project status](PROJECT_STATUS.md).
 
 ## 1. Features and workflows
 
@@ -241,6 +241,8 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 ## 12. Documentation and submission links
 
 - **Live Milestone B deployment:** [http://3.218.105.179](http://3.218.105.179) (HTTP; address is dynamic after EC2 stop/start)
+- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
+- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
 - [Milestone C T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md)
 - [Milestone C evidence index](submission/milestone-c/evidence-index.md)
