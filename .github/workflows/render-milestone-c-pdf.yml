@@ -1,0 +1,72 @@
+name: Render Milestone C PDF
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "submission/milestone-c/report/Milestone-C-Report.md"
+      - "submission/milestone-c/final/Milestone-C-Architecture.png"
+      - ".github/workflows/render-milestone-c-pdf.yml"
+      - ".github/pdf-cover.tex"
+      - ".github/pdf-header.tex"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: milestone-c-pdf
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install PDF toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc texlive-xetex texlive-fonts-recommended texlive-latex-extra fonts-dejavu-core poppler-utils
+
+      - name: Render report PDF
+        run: |
+          pandoc submission/milestone-c/report/Milestone-C-Report.md \
+            --from=gfm \
+            --output=submission/milestone-c/report/Milestone-C-Report.pdf \
+            --pdf-engine=xelatex \
+            --resource-path=.:submission/milestone-c/report:submission/milestone-c/final:submission/milestone-c \
+            --variable papersize:a4 \
+            --variable geometry:margin=0.78in \
+            --variable fontsize=10pt \
+            --variable mainfont="DejaVu Serif" \
+            --variable sansfont="DejaVu Sans" \
+            --variable monofont="DejaVu Sans Mono" \
+            --variable colorlinks=true \
+            --variable linkcolor=blue \
+            --variable urlcolor=blue \
+            --include-in-header=.github/pdf-header.tex \
+            --include-before-body=.github/pdf-cover.tex
+
+      - name: Verify generated PDF
+        run: |
+          pdfinfo submission/milestone-c/report/Milestone-C-Report.pdf
+          pdftotext submission/milestone-c/report/Milestone-C-Report.pdf /tmp/milestone-c-report.txt
+          grep -q "Appendix B" /tmp/milestone-c-report.txt
+          grep -q "Appendix C" /tmp/milestone-c-report.txt
+          grep -q "READY WITH OWNER INPUTS" /tmp/milestone-c-report.txt
+          test -s submission/milestone-c/report/Milestone-C-Report.pdf
+
+      - name: Commit updated PDF to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add submission/milestone-c/report/Milestone-C-Report.pdf
+          if git diff --cached --quiet; then
+            echo "The rendered PDF is already up to date."
+          else
+            git commit -m "docs: regenerate Milestone C report PDF"
+            git push origin HEAD:main
+          fi
