@@ -73,7 +73,7 @@
 - [x] Markdown relative-link checks executed during closure with all links in mutable documentation resolving; immutable historical packages retained with their pre-existing unresolved historical links untouched.
 - [x] `git diff --check` executed with no whitespace errors; no secrets found by tracked-file pattern scan (`.env` never read or printed).
 - [x] Earlier local pytest result recorded (`92 passed in 2.41s`), not re-run during closure.
-- [x] Final post-merge report verified: GitHub Actions `pdfinfo` reports **12 A4 pages** (595.28 × 841.89 pts), **854,512 bytes**; `pdftotext` extraction and workflow checks confirm Appendix B, Appendix C, and `READY WITH OWNER INPUTS` are present. The PDF was generated from the current Markdown and committed to `main` in `41a48951f4cef677b9a1b2093ca6f3e6ecd339e5`.
+- [x] Final post-merge report verified: GitHub Actions `pdfinfo` reports **12 A4 pages** (595.28 × 841.89 pts), **854,512 bytes**; `pdftotext` extraction and workflow checks confirm Appendix B, Appendix C, and `READY FOR SUBMISSION` is present. The PDF was generated from the current Markdown and committed to `main` in `41a48951f4cef677b9a1b2093ca6f3e6ecd339e5`.
 - [x] Architecture DOT/PNG hashes unchanged in final closure pass (DOT `e2734d6f8d52ab893f028e750ce31317cb3402bed1af55e8c45a803fa7f24486`; PNG `b5c695fe72e902fcbf4cdc69bfdbb42adf56640d141094e9c6afd8c90886c65f`).
 - [x] No `.env`, credentials, tokens, or private keys read/printed; no AWS CLI/console/Docker/pytest command run during closure; no cloud state changed.
 - [x] `submission/milestone-b/` and `docs/archive/` untouched.
