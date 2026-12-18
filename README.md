@@ -2,6 +2,20 @@
 
 Student Study Planner is a server-rendered Flask/Jinja2 web application for university students to organize coursework tasks and optional study-document attachments. It is containerized with Docker Compose and deployed on a single Linux EC2 instance in a custom AWS VPC; PostgreSQL data is persisted on an attached EBS volume and task attachments are stored in a private, versioned S3 bucket.
 
+## Live deployment (Milestone B)
+
+| Item | Link |
+|---|---|
+| Application (task list) | [http://3.218.105.179/tasks](http://3.218.105.179/tasks) |
+| Base URL | [http://3.218.105.179](http://3.218.105.179) |
+| Health check | [http://3.218.105.179/health](http://3.218.105.179/health) |
+
+This is the Milestone B deployment running on the EC2 instance with Docker Compose (`compose.yaml` + `compose.ec2.yaml`). Notes:
+
+- The endpoint is **HTTP only** (TCP 80) and has no authentication (see Known MVP limitation below).
+- The EC2 public IPv4 address is **dynamic**: the Learner Lab stops the instance at the end of each session (up to 4 hours) and the address changes after a stop/start. If the link does not respond, the instance may be stopped or the address may have changed; the current address is read from the EC2 console or AWS CLI.
+- Evidence for the deployment is under `submission/milestone-b/`.
+
 **Submission status:** Final documentation consolidation and repository-verifiable Milestone C QA are complete locally: Appendices B and C are completed from the archived Milestone A roster/scope and known AI-assistance records, with owner-only confirmation fields clearly marked. The package is **READY WITH OWNER INPUTS — not yet submission-ready**: the owner must confirm the active roster, each member's actual contribution/task, date, matching commit/evidence, and live-demo participation; confirm the Appendix C review/responsibility acknowledgement and any required per-member attribution or OpenCode model/version; confirm cleanup execution only if the course requires a tested-cleanup record; and approve Git staging/commit/push. See [Project status](PROJECT_STATUS.md) for authoritative status, limitations, and remaining owner actions.
 
 ## 1. Features and workflows
@@ -38,7 +52,7 @@ Captured evidence (reviewed; no independent live AWS revalidation was performed 
 - Security Group `sg-0c87bae3546ee0684` allows HTTP TCP 80 from `0.0.0.0/0` and SSH TCP 22 from restricted sources, with **no TCP 5432 rule**.
 - `compose.ec2.yaml` publishes `web` on EC2 host port 80 and replaces the named database volume with a bind mount from `EBS_DATA_DIR` on the separately attached 20 GiB EBS data volume (`/mnt/study-data`), while keeping PostgreSQL unpublished.
 - A private S3 bucket (region `us-east-1`) with versioning enabled, Block Public Access all on, and object key `tasks/<task_id>/attachment`; the `web` container uses boto3's default credential provider chain (instance role, no static keys) for `PutObject`/`GetObject`/presigned GET URL generation.
-- The EC2 public IPv4 address is dynamic after stop/start (captures show `3.238.89.157` and `3.218.143.114`); do not treat any captured address as permanent.
+- The EC2 public IPv4 address is dynamic after stop/start (captures show `3.238.89.157`, `3.218.143.114` and, for the Milestone B deployment, `3.218.105.179`); do not treat any captured address as permanent.
 
 See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot). Solid diagram elements are evidenced as deployed; dashed elements are conceptual/not-deployed, restored-state, or inferred relationships; undeployed services are explicitly marked not deployed.
 
@@ -53,7 +67,7 @@ See the [Milestone C as-built architecture diagram](submission/milestone-c/final
 
 ## 4. Repository structure
 
-```text
+```
 run.py                            Flask app entry point (`run:app` for Gunicorn, `--app run` for Flask CLI)
 app/                              Flask app, routes, models, validation, S3 storage helpers, templates
 tests/                            Pytest tests (in-memory SQLite; fake S3 client for attachments)
@@ -85,7 +99,7 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
 
 1. Copy the example environment file and set a private, URL-safe database password locally. Do not commit `.env`.
 
-   ```bash
+   ```
    cp .env.example .env
    # Edit .env: set POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD (URL-safe).
    # Leave S3_BUCKET_NAME/AWS_REGION empty to keep attachment actions unavailable
@@ -94,7 +108,7 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
 
 2. Validate and start the local stack:
 
-   ```bash
+   ```
    docker compose config
    docker compose build
    docker compose up -d
@@ -103,9 +117,9 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
 
    `docker compose config` expands environment values, including the database password; do not share its raw output.
 
-3. Open <http://127.0.0.1:5000/tasks> and check health at <http://127.0.0.1:5000/health>. Inspect logs or restart/recreate one service without deleting the `postgres_data` named volume with:
+3. Open [http://127.0.0.1:5000/tasks](http://127.0.0.1:5000/tasks) and check health at [http://127.0.0.1:5000/health](http://127.0.0.1:5000/health). Inspect logs or restart/recreate one service without deleting the `postgres_data` named volume with:
 
-   ```bash
+   ```
    curl -i http://127.0.0.1:5000/health
    docker compose logs -f web db
    docker compose restart web
@@ -114,7 +128,7 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
 
 4. Run tests:
 
-   ```bash
+   ```
    source .venv/bin/activate
    python -m pytest -q
    ```
@@ -163,11 +177,14 @@ Optional S3 configuration is read lazily: task workflows work without S3, and at
 The following procedure matches the repository configuration and the captured as-built resources. It is a reconstruction; the instance AMI ID is captured in `submission/milestone-c/evidence/01-r1-ec2/MC-R1-04-ec2-ami-details.png`, but the original bootstrap command transcript was not attached. The owner confirmed on 2026-12-17 that all required AWS-related deployment/test operations were successfully performed; do not claim this documentation procedure was re-executed during closure.
 
 1. In `us-east-1` (or permitted `us-west-2`), use the existing custom VPC/subnets/Security Group and `LabInstanceProfile`/`LabRole` from the evidence; do not create chargeable resources or change IAM/network permissions without approval.
+
 2. Launch/verify a Linux EC2 instance in the public subnet with the lab instance profile. Attach a separate gp3 EBS data volume in the same Availability Zone, format and mount it (captured mount point `/mnt/study-data`), and create the database directory (for example `/mnt/study-data/postgres`).
+
 3. Install Docker Engine, Docker Compose plugin, Git, and (for R7 inventory) AWS CLI v2 on the instance.
+
 4. Clone this repository on the instance. Create `.env` from `.env.example` with database credentials and runtime configuration (never commit `.env`):
 
-   ```dotenv
+   ```
    POSTGRES_DB=<database-name>
    POSTGRES_USER=<database-user>
    POSTGRES_PASSWORD=<private-url-safe-password>
@@ -180,14 +197,14 @@ The following procedure matches the repository configuration and the captured as
 
 5. Start/redeploy from the repository root with the EC2 override (Compose loads the untracked `.env`; one command at a time during approved maintenance):
 
-   ```bash
+   ```
    docker compose -f compose.yaml -f compose.ec2.yaml config
    docker compose -f compose.yaml -f compose.ec2.yaml up -d --build
    docker compose -f compose.yaml -f compose.ec2.yaml ps
    curl -i http://127.0.0.1/health
    ```
 
-6. Verify the public endpoint using the instance's **current** public IPv4 address (it changes after stop/start): `http://<current-public-ip>/health` and `/tasks`. Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
+6. Verify the public endpoint using the instance's **current** public IPv4 address (it changes after stop/start): `http://<current-public-ip>/health` and `/tasks` (Milestone B deployment: [http://3.218.105.179](http://3.218.105.179)). Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
 
 For attachment upload, the EC2 instance role must permit the needed S3 operations on the bucket/key prefix (the observed `LabRole` allows application access; exact policy actions and an actual denied-action API call were not captured, though a policy-simulator `ImplicitDeny` result is recorded; the owner confirmed required IAM/security tests were successfully executed). See [IAM permission matrix](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md).
 
@@ -207,7 +224,7 @@ For attachment upload, the EC2 instance role must permit the needed S3 operation
 
 **Local:**
 
-```bash
+```
 docker compose down
 ```
 
@@ -215,7 +232,7 @@ This stops/removes local containers/networks but preserves the `postgres_data` n
 
 **EC2/AWS:** run from the repository root with `.env` configured, and stop containers on the instance without deleting EBS data:
 
-```bash
+```
 docker compose -f compose.yaml -f compose.ec2.yaml down
 ```
 
@@ -223,6 +240,7 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 
 ## 12. Documentation and submission links
 
+- **Live Milestone B deployment:** [http://3.218.105.179](http://3.218.105.179) (HTTP; address is dynamic after EC2 stop/start)
 - [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
 - [Milestone C T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md)
 - [Milestone C evidence index](submission/milestone-c/evidence-index.md)
