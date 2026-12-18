@@ -56,7 +56,7 @@ jobs:
           pdftotext submission/milestone-c/report/Milestone-C-Report.pdf /tmp/milestone-c-report.txt
           grep -q "Appendix B" /tmp/milestone-c-report.txt
           grep -q "Appendix C" /tmp/milestone-c-report.txt
-          grep -q "READY WITH OWNER INPUTS" /tmp/milestone-c-report.txt
+          grep -q "READY FOR SUBMISSION" /tmp/milestone-c-report.txt
           test -s submission/milestone-c/report/Milestone-C-Report.pdf
 
       - name: Commit updated PDF to main
