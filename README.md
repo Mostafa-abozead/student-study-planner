@@ -241,7 +241,9 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 ## 12. Documentation and submission links
 
 - **Live Milestone B deployment:** [http://3.218.105.179](http://3.218.105.179) (HTTP; address is dynamic after EC2 stop/start)
-- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)\n- [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
+- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
+- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
+- [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
 - [Milestone C T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md)
 - [Milestone C evidence index](submission/milestone-c/evidence-index.md)
 - [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) / [DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot)
