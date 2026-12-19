@@ -197,6 +197,11 @@ def validate_attachment_upload(file_storage, max_upload_bytes):
             f"Attachment must be {max_upload_bytes} bytes or smaller."
         )
 
+    if not _matches_file_signature(extension, data):
+        raise AttachmentValidationError(
+            "The file contents do not match the selected file type."
+        )
+
     return data, filename, content_type
 
 
@@ -308,3 +313,27 @@ def _positive_int(value, name, default):
     if parsed <= 0:
         raise S3ConfigurationError(f"{name} must be a positive integer.")
     return parsed
+
+
+
+def _matches_file_signature(extension, data):
+    """Check basic file signatures without extracting archive contents."""
+    if extension == ".pdf":
+        return data[:1024].lstrip().startswith(b"%PDF-")
+    if extension == ".png":
+        return data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+    if extension in {".jpg", ".jpeg"}:
+        return data.startswith(b"\\xff\\xd8\\xff")
+    if extension in {".doc", ".ppt", ".xls"}:
+        return data.startswith(b"\\xd0\\xcf\\x11\\xe0\\xa1\\xb1\\x1a\\xe1")
+    if extension in {".docx", ".pptx", ".xlsx", ".odt", ".ods", ".odp"}:
+        return zipfile.is_zipfile(io.BytesIO(data))
+    if extension == ".rtf":
+        return data.lstrip(b"\\xef\\xbb\\xbf\\x00\\t\\r\\n ").startswith(b"{\\\\rtf")
+    if extension in {".txt", ".csv"}:
+        try:
+            data.decode("utf-8-sig")
+            return True
+        except UnicodeDecodeError:
+            return False
+    return False
