@@ -315,8 +315,8 @@ unauthenticated access, and cross-account task isolation.
 
 This branch includes a separate Model Context Protocol (MCP) service using the
 official Python MCP SDK and Streamable HTTP. The MCP service is not published to the host; it is reachable only through the
-internal Compose network and the HTTPS reverse proxy. Both the web task routes
-and MCP tools call the shared `app/task_service.py` application service layer.
+internal Compose network and the HTTPS reverse proxy. The web task create/edit/status operations
+and all MCP task tools call the shared `app/task_service.py` application service layer.
 That layer centralizes input validation and user-scoped task ownership checks;
 MCP tools do not query or mutate SQLAlchemy models directly. The service layer
 uses the existing SQLAlchemy models and PostgreSQL persistence.
