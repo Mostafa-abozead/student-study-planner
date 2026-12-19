@@ -25,10 +25,10 @@ MAX_PRESIGN_EXPIRES_SECONDS = 604_800
 MAX_FILENAME_LENGTH = 255
 MULTIPART_OVERHEAD_BYTES = 65_536
 
-# Explicit server-side file-type policy. Validation checks only the sanitized
-# filename extension and the client-declared multipart MIME type; it does not
-# inspect file bytes or magic numbers. Extensions are matched case-insensitively
-# (lowercased) against this fixed allowlist:
+# Explicit server-side file-type policy. Validation checks the sanitized
+# filename extension, declared MIME type, byte length, and basic file signature
+# before accepting an upload. Extensions are matched case-insensitively against
+# this fixed allowlist:
 #   .pdf  -> application/pdf
 #   .doc  -> application/msword
 #   .docx -> application/vnd.openxmlformats-officedocument.wordprocessingml.document
