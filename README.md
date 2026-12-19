@@ -199,6 +199,8 @@ The following procedure matches the repository configuration and the captured as
    POSTGRES_USER=<database-user>
    POSTGRES_PASSWORD=<private-url-safe-password>
    EBS_DATA_DIR=/mnt/study-data/postgres
+   SESSION_COOKIE_SECURE=true
+   TRUST_PROXY=true
    S3_BUCKET_NAME=<existing-private-bucket>
    AWS_REGION=us-east-1
    S3_PRESIGN_EXPIRES_SECONDS=300
@@ -225,7 +227,7 @@ For attachment upload, the EC2 instance role must permit the needed S3 operation
 - **`/health` returns 503 with `database: unavailable`:** check `docker compose ... ps` and `logs db`; confirm `db` is healthy and `web` can resolve `db:5432` on the Compose network; also confirm the `tasks` table exists (Compose runs `flask --app run init-db` before Gunicorn).
 - **Attachment action returns HTTP 503 configuration error:** set `S3_BUCKET_NAME` and `AWS_REGION` in the web environment; verify the instance role can reach S3 and the bucket exists in that region. Without those variables normal task pages still work.
 - **Upload rejected (HTTP 400/413):** check extension/MIME allowlist, non-empty file, and configured `S3_MAX_UPLOAD_BYTES`; validation does not inspect file contents.
-- **EC2 public URL unreachable after a restart:** the public IPv4 may have changed; read the current public IP from the console/CLI. Confirm instance status checks and Security Group port 80 rule.
+- **EC2 public URL unreachable after a restart:** the public IPv4 may have changed; read the current public IP from the console/CLI and update DuckDNS. Confirm instance status checks and Security Group TCP 80/443 rules for Caddy.
 - **Database data appears empty on EC2:** confirm the data EBS volume is attached and mounted at `/mnt/study-data`, `EBS_DATA_DIR` points to the existing directory, and the EC2 override was used; the base `compose.yaml` uses a local named volume instead.
 - **Local data disappearing after `down`:** avoid `docker compose down -v` unless permanent local deletion is explicitly intended; plain `down` preserves the `postgres_data` named volume.
 - **AWS CLI inventory script errors:** run `scripts/aws/inspect-resources.sh --help`; verify AWS CLI v2 is installed, valid lab credentials/region are configured (default credential chain; no embedded credentials), and the bucket name is passed with `--bucket` or `S3_BUCKET_NAME`.
