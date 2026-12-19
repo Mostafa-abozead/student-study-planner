@@ -9,7 +9,8 @@ def register(client, email, password="strong-password-123"):
     }, follow_redirects=False)
 
 
-def test_signup_creates_hashed_account_and_logs_in(client, app):
+def test_signup_creates_hashed_account_and_logs_in(app):
+    client = app.test_client()
     response = register(client, "new-student@example.com")
     assert response.status_code == 302
     with app.app_context():
@@ -18,7 +19,8 @@ def test_signup_creates_hashed_account_and_logs_in(client, app):
         assert user.check_password("strong-password-123")
 
 
-def test_signup_rejects_short_password(client):
+def test_signup_rejects_short_password(app):
+    client = app.test_client()
     response = client.post("/signup", data={
         "email": "short@example.com",
         "password": "short",
@@ -28,7 +30,13 @@ def test_signup_rejects_short_password(client):
     assert b"between 12 and 128" in response.data
 
 
-def test_signup_rejects_duplicate_email(client):
+def test_signup_rejects_duplicate_email(app):
+    client = app.test_client()
+    with app.app_context():
+        user = User(email="test-student@example.com")
+        user.set_password("test-password-123")
+        db.session.add(user)
+        db.session.commit()
     response = register(client, "test-student@example.com")
     assert response.status_code == 200
     assert b"already exists" in response.data
