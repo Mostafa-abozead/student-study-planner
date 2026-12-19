@@ -87,6 +87,8 @@ def test_update_task_does_not_disclose_other_users_task(app):
                 "title": "Private task",
                 "course": "CSE363",
                 "due_date": "2027-01-25",
+                "priority": "Medium",
+                "status": "To Do",
             },
         )
 
