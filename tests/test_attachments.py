@@ -603,6 +603,7 @@ def test_attachment_request_limit_defaults_and_malformed_fallback():
     configured_app = create_app(
         {
             "TESTING": True,
+            "SECRET_KEY": "test-only-secret",
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "S3_MAX_UPLOAD_BYTES": "10",
         }

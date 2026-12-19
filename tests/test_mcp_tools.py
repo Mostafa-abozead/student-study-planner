@@ -24,7 +24,7 @@ def test_mcp_tools_require_authenticated_identity():
     with pytest.raises(PermissionError):
         mcp_list_tasks()
 
-def test_mcp_list_tasks_is_scoped_to_authenticated_student(app, second_user):
+def test_mcp_list_tasks_is_scoped_to_authenticated_student(app, client, second_user):
     with app.app_context():
         first = User.query.filter_by(email="test-student@example.com").first()
         first_id = first.id
@@ -40,7 +40,7 @@ def test_mcp_list_tasks_is_scoped_to_authenticated_student(app, second_user):
     finally:
         authenticated_user_id.reset(identity)
 
-def test_mcp_create_and_update_task(app):
+def test_mcp_create_and_update_task(app, client):
     with app.app_context():
         user_id = User.query.filter_by(email="test-student@example.com").first().id
     identity = authenticated_user_id.set(user_id)
@@ -60,7 +60,7 @@ def test_mcp_create_rejects_invalid_task_data():
     finally:
         authenticated_user_id.reset(identity)
 
-def test_mcp_update_cannot_change_another_students_task(app, second_user):
+def test_mcp_update_cannot_change_another_students_task(app, client, second_user):
     with app.app_context():
         task = Task(user_id=second_user, title="Private task", course="CSE", due_date=date(2026, 12, 21), priority="Low", status="To Do")
         db.session.add(task)
@@ -74,7 +74,7 @@ def test_mcp_update_cannot_change_another_students_task(app, second_user):
     finally:
         authenticated_user_id.reset(identity)
 
-def test_token_digest_is_not_plaintext(app):
+def test_token_digest_is_not_plaintext(app, client):
     import hashlib
     with app.app_context():
         user = User.query.filter_by(email="test-student@example.com").first()
