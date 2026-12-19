@@ -17,8 +17,8 @@ def main():
             prompt=args.prompt,
             token=os.environ.get("MCP_ACCESS_TOKEN", ""),
             server_url=os.environ.get("MCP_SERVER_URL", "http://mcp:8001/mcp"),
-            api_key=os.environ.get("OPENAI_API_KEY", ""),
-            model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+            api_key=os.environ.get("GEMINI_API_KEY", ""),
+            model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
         )
     )
     print(answer)
