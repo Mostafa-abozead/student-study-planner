@@ -258,3 +258,39 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 - [AWS CLI inventory script](scripts/aws/inspect-resources.sh)
 - [Project status](PROJECT_STATUS.md)
 - [Milestone B report](submission/milestone-b/Milestone-B-Report.md) and [Milestone B evidence index](submission/milestone-b/evidence-index.md) (closed/immutable)
+
+
+## Student accounts and private study tasks (bonus branch)
+
+This branch adds email/password registration and login. Each task is owned by the
+student who created it. All task list, detail, edit, status, delete, and attachment
+operations require an authenticated session and enforce task ownership on the
+server. A student who requests another student's task receives a 404 response.
+
+### Local setup
+
+1. Copy `.env.example` to `.env`.
+2. Set a unique, long `SECRET_KEY` (for example, generate one with
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+3. Change the local PostgreSQL password in `.env`.
+4. Start the application with `docker compose up --build`.
+5. Open `http://127.0.0.1:5000/signup` and create a student account.
+
+The application uses Werkzeug password hashing; plaintext passwords are never
+stored. Sessions use HTTP-only and SameSite=Lax cookies. CSRF protection is
+enabled for form submissions. Set `SESSION_COOKIE_SECURE=true` when the site is
+served over HTTPS.
+
+### Existing database migration
+
+The `flask --app run init-db` startup command creates the new users table and
+adds `tasks.user_id` to an existing database if needed. Existing tasks are
+intentionally left with a NULL owner and are not shown to any student account.
+They must be reviewed and explicitly assigned by an authorized administrator
+before being made visible; the application never guesses ownership.
+
+### Tests
+
+Run `pytest` in the project environment. The authentication and task ownership
+tests cover account creation, password hashing, duplicate email handling,
+unauthenticated access, and cross-account task isolation.
