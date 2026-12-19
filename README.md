@@ -62,7 +62,7 @@ See the [Milestone C as-built architecture diagram](submission/milestone-c/final
 
 ### Security boundaries and operational constraints
 
-- **No authentication or user isolation:** anyone who can reach a task page can view, edit, or delete tasks and use its attachment upload/download actions. The HTML forms also rely on plain POST requests with no CSRF tokens.
+- **Authentication and user isolation:** the bonus branch requires signed-in sessions and scopes task/attachment operations to the owning student; CSRF protection is enabled. The MCP tools independently scope operations to the authenticated bearer-token identity. The deployment is still **HTTP only**, and the session-cookie Secure flag must be enabled after HTTPS is configured. See the [Security Review](docs/SECURITY-REVIEW.md) for open findings and remediation priorities.
 - **Public endpoint is HTTP only:** the deployed setup publishes `web` on TCP port 80 with `0.0.0.0/0` ingress and no HTTPS reverse proxy or load balancer is evidenced. Public IPv4 is dynamic after EC2 stop/start; no Elastic IP is evidenced.
 - **Database isolation:** PostgreSQL port 5432 is unpublished in Compose and has no Security Group ingress rule. The private subnet has no workload and no NAT Gateway; the lab session may end/reset the instance.
 - **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks only filename extension, client-declared MIME type, and size (not file magic bytes); re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
@@ -261,6 +261,7 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 - [Cleanup checklist (not tested)](submission/milestone-c/evidence/08-r8-operations/MC-R8-12-cleanup-checklist.md)
 - [Final submission checklist](submission/milestone-c/final/SUBMISSION-CHECKLIST.md)
 - [AWS CLI inventory script](scripts/aws/inspect-resources.sh)
+- [Security review and remediation priorities](docs/SECURITY-REVIEW.md)
 - [Project status](PROJECT_STATUS.md)
 - [Milestone B report](submission/milestone-b/Milestone-B-Report.md) and [Milestone B evidence index](submission/milestone-b/evidence-index.md) (closed/immutable)
 
