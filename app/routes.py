@@ -145,7 +145,7 @@ def task_detail(task_id):
 
 @bp.post("/tasks/<int:task_id>/attachments")
 def upload_task_attachment(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
 
     try:
         settings = load_s3_settings(current_app.config)
@@ -278,7 +278,7 @@ def upload_task_attachment(task_id):
 
 @bp.get("/tasks/<int:task_id>/attachment")
 def download_task_attachment(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     attachment = task.attachment
     if attachment is None:
         abort(404)
@@ -319,13 +319,13 @@ def download_task_attachment(task_id):
 
 @bp.get("/tasks/<int:task_id>/delete")
 def confirm_delete_task(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     return render_template("tasks/delete.html", task=task)
 
 
 @bp.post("/tasks/<int:task_id>/delete")
 def delete_task(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     db.session.delete(task)
     db.session.commit()
     return redirect(url_for("tasks.list_tasks"))
@@ -333,7 +333,7 @@ def delete_task(task_id):
 
 @bp.route("/tasks/<int:task_id>/edit", methods=["GET", "POST"])
 def edit_task(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
 
     if request.method == "GET":
         values = {
@@ -369,7 +369,7 @@ def edit_task(task_id):
 
 @bp.post("/tasks/<int:task_id>/status")
 def update_status(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     status = (request.form.get("status") or "").strip()
 
     if status not in STATUSES:
