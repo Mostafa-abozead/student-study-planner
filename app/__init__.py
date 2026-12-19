@@ -47,6 +47,7 @@ def create_app(test_config=None):
         raise RuntimeError("SECRET_KEY is not set. Configure a long random secret in .env.")
 
     db.init_app(app)
+    CSRFProtect(app)
     login_manager = LoginManager()
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please log in to access your study planner."
