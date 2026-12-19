@@ -10,6 +10,7 @@
 flowchart TB
     Student[Student browser]
     Codex[External Codex client]
+    Claude[External Claude client]
     Domain[DuckDNS domain\nHTTPS / TLS]
     Caddy[Caddy reverse proxy\nHTTP to HTTPS redirect\nLet's Encrypt certificate]
     Web[Flask + Gunicorn web service\nLogin / task UI / Gemini assistant]
@@ -19,6 +20,7 @@ flowchart TB
 
     Student -->|HTTPS| Domain
     Codex -->|HTTPS + Bearer token| Domain
+    Claude -->|HTTPS + Bearer token| Domain
     Domain --> Caddy
     Caddy -->|/ and web routes| Web
     Caddy -->|/mcp| MCP
@@ -32,7 +34,7 @@ flowchart TB
 
 - **Website:** browser → `https://studyplanner-ai.duckdns.org` → Caddy → Flask/Gunicorn.
 - **Website AI assistant:** authenticated browser request → Flask `POST /api/assistant/chat` → Gemini; the backend creates a temporary user-scoped MCP token and invokes MCP tools without exposing that token to browser JavaScript.
-- **External MCP client:** Codex → `https://studyplanner-ai.duckdns.org/mcp` → Caddy → MCP service. The client supplies a bearer token through its local secret/environment configuration.
+- **External MCP clients:** Codex and Claude → `https://studyplanner-ai.duckdns.org/mcp` → Caddy → MCP service. Each client supplies a bearer token through its own secret/environment configuration.
 - **MCP tools:** `list_tasks`, `create_task`, and `update_task`. The MCP service derives the student identity from the validated token and scopes database operations to that user.
 - **Persistence:** web and MCP share PostgreSQL on the private Compose network. PostgreSQL and MCP are not published as direct host ports; Caddy is the public entry point on ports 80/443. PostgreSQL data is mounted from the attached EBS data volume.
 
@@ -43,7 +45,7 @@ flowchart TB
 - Session cookie was observed with `Secure`, `HttpOnly`, and `SameSite=Lax`.
 - An invalid bearer token sent to `/mcp` was rejected with HTTP 401.
 - External Codex successfully used all three MCP tools: list, create, and update tasks.
-- Claude compatibility has not yet been independently tested.
+- External Claude successfully used all three MCP tools: list, create, and update tasks. The create/update flow was verified on task ID 5, then confirmed through a fresh task listing.
 
 ## Security notes and limits
 
