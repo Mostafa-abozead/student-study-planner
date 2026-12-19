@@ -410,10 +410,10 @@ def assistant_chat():
     if len(prompt) > 6000:
         return jsonify(error="Please keep the conversation under 6,000 characters."), 400
 
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         return jsonify(
-            error="The AI assistant is not configured yet. An administrator must add the OpenAI API key to the server environment."
+            error="The AI assistant is not configured yet. An administrator must add the Google Gemini API key to the server environment."
         ), 503
 
     raw_token = secrets.token_urlsafe(32)
@@ -435,7 +435,7 @@ def assistant_chat():
                 token=raw_token,
                 server_url=os.environ.get("MCP_SERVER_URL", "http://mcp:8001/mcp"),
                 api_key=api_key,
-                model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
             )
         )
         return jsonify(reply=answer)
