@@ -11,9 +11,10 @@
 ## Current bonus-branch deployment (2026-12-19)
 
 - **Branch:** `bonus/ai-agent-mcp` (the deployment with student accounts and the Gemini/MCP website assistant; do not confuse this with the historical Milestone C `main`-branch baseline below).
-- **Last owner-confirmed public IPv4:** `50.19.125.251` — [application](http://50.19.125.251/tasks), [AI Assistant](http://50.19.125.251/assistant), [health check](http://50.19.125.251/health).
+- **Current public hostname:** `studyplanner-ai.duckdns.org` — [application](https://studyplanner-ai.duckdns.org/tasks), [AI Assistant](https://studyplanner-ai.duckdns.org/assistant), [health check](https://studyplanner-ai.duckdns.org/health), [remote MCP](https://studyplanner-ai.duckdns.org/mcp). The last confirmed IPv4 target is `50.19.125.251`; Elastic IP association is not verified.
 - The address was confirmed by the owner after the server move, but Elastic IP association has **not** been verified. Re-check the EC2 console before relying on it after a stop/start.
 - The owner reported the site reachable and the health endpoint healthy; the Gemini/MCP website assistant was confirmed working after the Gemini tool-response compatibility fix. This documentation review did not re-run AWS, Docker, application, or destructive operations.
+- On 2026-12-19, HTTPS login (200), HTTP-to-HTTPS redirect (308), Secure session-cookie attributes, and invalid MCP bearer-token rejection (401) were verified from owner-provided output. External Codex successfully exercised `list_tasks`, `create_task`, and `update_task`; Claude compatibility remains untested. The current bonus deployment architecture is documented in `docs/BONUS-MCP-ARCHITECTURE.md`.
 - Historical addresses and architecture captures below remain point-in-time evidence for earlier deployments; they are not current endpoint references.
 
 ## Remaining owner inputs and approval actions
