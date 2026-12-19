@@ -55,8 +55,8 @@ Captured evidence (reviewed; no independent live AWS revalidation was performed 
 
 - One EC2 instance `i-07cebb64a1b4a26b3` (`t3.small`, `us-east-1a`, running) in the public subnet `10.20.1.0/24` of custom VPC `10.20.0.0/16`.
 - Public route table `0.0.0.0/0` to Internet Gateway `igw-003ea406b77452827`; private subnet `10.20.2.0/24` has a local-only route and hosts **no workload** (conceptual internal-tier placement; no NAT Gateway).
-- Security Group `sg-0c87bae3546ee0684` allows HTTP TCP 80 from `0.0.0.0/0` and SSH TCP 22 from restricted sources, with **no TCP 5432 rule**.
-- `compose.ec2.yaml` publishes `web` on EC2 host port 80 and replaces the named database volume with a bind mount from `EBS_DATA_DIR` on the separately attached 20 GiB EBS data volume (`/mnt/study-data`), while keeping PostgreSQL unpublished.
+- Historical Milestone C Security Group capture `sg-0c87bae3546ee0684` allowed HTTP TCP 80 from `0.0.0.0/0` and SSH TCP 22 from restricted sources, with **no TCP 5432 rule**. This is not a live inventory of the replacement server's current rules.
+- The current `compose.ec2.yaml` replaces the named database volume with a bind mount from `EBS_DATA_DIR` on the separately attached EBS data volume (`/mnt/study-data`), disables direct host publishing for `web`, and adds Caddy as the only public entry point on ports 80/443. PostgreSQL and MCP remain unpublished.
 - A private S3 bucket (region `us-east-1`) with versioning enabled, Block Public Access all on, and object key `tasks/<task_id>/attachment`; the `web` container uses boto3's default credential provider chain (instance role, no static keys) for `PutObject`/`GetObject`/presigned GET URL generation.
 - The architecture/evidence captures describe the earlier Milestone C/Milestone B deployment and show historical public IPv4 addresses (`3.238.89.157`, `3.218.143.114`, and `3.218.105.179`). The replacement server's last confirmed address is `50.19.125.251`; the captured architecture details and historical addresses are not a live inventory of the replacement instance.
 
@@ -81,7 +81,9 @@ pytest.ini                        Pytest test path configuration
 Dockerfile                        Flask/Gunicorn container image
 .dockerignore                     Build-context exclusions
 compose.yaml                      Local web + PostgreSQL Compose stack
-compose.ec2.yaml                  EC2-only Compose override (host port 80, EBS bind mount)
+Caddyfile                         Caddy HTTPS reverse-proxy routes for web and MCP
+compose.ec2.yaml                  EC2-only Compose override (Caddy HTTPS proxy, EBS bind mount)
+.env.example                      Safe placeholder environment variables (no secrets)
 .env.example                      Safe placeholder environment variables (no secrets)
 requirements.txt                  Pinned Python dependencies
 scripts/aws/inspect-resources.sh  Read-only AWS CLI inventory script
@@ -152,6 +154,8 @@ Environment variables are defined in `.env.example`, `compose.yaml`, and `compos
 | `POSTGRES_PASSWORD` | PostgreSQL password; choose a private URL-safe value; required by Compose |
 | `WEB_PORT` | Local host port for `web` (default `5000`); ignored for EC2 publish override |
 | `WEB_BIND_ADDRESS` | Local host bind address (default `127.0.0.1`); ignored for EC2 publish override |
+| `SESSION_COOKIE_SECURE` | Enables the Secure session-cookie attribute; set to `true` behind HTTPS |
+| `TRUST_PROXY` | Enables one-hop Werkzeug `ProxyFix` handling behind the trusted Caddy reverse proxy; default `false`, set to `true` for the EC2 proxy deployment |
 | `EBS_DATA_DIR` | EC2-only required host directory on the mounted EBS volume, e.g. `/mnt/study-data/postgres`; Compose refuses to start the override when unset |
 | `DATABASE_URL` | SQLAlchemy URL; Compose constructs it as PostgreSQL at `db:5432`; direct Flask execution needs it in the environment |
 | `S3_BUCKET_NAME` | Private S3 bucket for task attachments; leave empty to keep attachment actions unavailable (HTTP 503 configuration error) while task workflows run |
