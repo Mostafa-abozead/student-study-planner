@@ -110,3 +110,25 @@ class TaskAttachment(db.Model):
 
     def __repr__(self):
         return f"<TaskAttachment {self.id}: task={self.task_id}>"
+
+
+
+class MCPAccessToken(db.Model):
+    """A revocable MCP bearer token; only its SHA-256 digest is stored."""
+
+    __tablename__ = "mcp_access_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False, default="AI Agent")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user: Mapped["User"] = relationship()

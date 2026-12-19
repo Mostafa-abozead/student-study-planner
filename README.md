@@ -294,3 +294,49 @@ before being made visible; the application never guesses ownership.
 Run `pytest` in the project environment. The authentication and task ownership
 tests cover account creation, password hashing, duplicate email handling,
 unauthenticated access, and cross-account task isolation.
+
+
+## AI Agent and remote MCP tools (bonus branch)
+
+This branch includes a separate Model Context Protocol (MCP) service using the
+official Python MCP SDK and Streamable HTTP. The MCP service shares the existing
+PostgreSQL database but is not published to the host; it is reachable only on the
+internal Compose network. The web service and the MCP service use the same
+existing SQLAlchemy models and task validation rules.
+
+### Available MCP tools
+
+- `list_tasks(limit)`: lists only the authenticated student's tasks.
+- `create_task(...)`: validates and creates a task for the authenticated student.
+- `update_task(task_id, ...)`: updates only a task owned by the authenticated student.
+
+The MCP server requires an Authorization Bearer token. Tokens are generated with
+`flask --app run create-mcp-token --email student@example.com`, shown only once,
+stored as SHA-256 digests, expire after a configurable number of days (1–365),
+and can be revoked by setting their `revoked_at` timestamp in the database.
+Never put a token in Git, source code, screenshots, or chat messages.
+
+### Run locally
+
+1. Add an OpenAI API key to your untracked local `.env` as `OPENAI_API_KEY`.
+2. Rebuild and start services: `docker compose up -d --build`.
+3. Create a token for an existing student:
+   `docker compose exec web flask --app run create-mcp-token --email student@example.com`.
+4. Keep the displayed token private. Set it in the shell as `MCP_ACCESS_TOKEN`.
+5. Run the agent from the web container:
+   `docker compose exec web python agent_cli.py "Show my upcoming tasks"`.
+
+The agent connects to the MCP service, calls `list_tools()` at runtime, converts
+the discovered MCP schemas into model tools, and executes model-selected tool
+calls through the MCP client. The provider/model are configurable with
+`OPENAI_API_KEY` and `OPENAI_MODEL`; the default model is `gpt-4o-mini`.
+The API key is optional for the web application and is needed only to run the
+AI-agent CLI.
+
+### Authentication and isolation
+
+The MCP HTTP middleware rejects missing, malformed, expired, and revoked tokens.
+It derives the student identity exclusively from the token record; tool inputs
+never accept a caller-supplied `user_id`. All database reads and updates are
+scoped by that authenticated identity. The MCP `/health` endpoint is a
+non-sensitive liveness response; the actual tool endpoint remains authenticated.

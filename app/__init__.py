@@ -1,5 +1,8 @@
 
 import os
+import hashlib
+import secrets
+from datetime import datetime, timedelta, timezone
 
 import click
 from flask import Flask, render_template, request
@@ -8,7 +11,7 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import URL, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .models import User, db
+from .models import MCPAccessToken, User, db
 from .storage import attachment_request_limit
 
 
@@ -116,6 +119,30 @@ def create_app(test_config=None):
                 )
 
         click.echo("Created/updated database tables.")
+
+    @app.cli.command("create-mcp-token")
+    @click.option("--email", required=True, help="Existing student account email.")
+    @click.option("--name", default="AI Agent", show_default=True)
+    @click.option("--expires-in-days", type=click.IntRange(1, 365), default=90)
+    def create_mcp_token_command(email, name, expires_in_days):
+        """Create a revocable MCP token and display the secret once."""
+        user = db.session.execute(
+            db.select(User).where(User.email == email.strip().lower())
+        ).scalar_one_or_none()
+        if user is None:
+            raise click.ClickException("No student account exists for that email.")
+        raw_token = secrets.token_urlsafe(32)
+        token = MCPAccessToken(
+            user_id=user.id,
+            token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+            name=name.strip()[:80] or "AI Agent",
+            expires_at=datetime.now(timezone.utc) + timedelta(days=expires_in_days),
+        )
+        db.session.add(token)
+        db.session.commit()
+        click.echo("Copy this token now; it will not be shown again:")
+        click.echo(raw_token)
+        click.echo(f"Expires in {expires_in_days} days. Token record ID: {token.id}")
 
     CSRFProtect(app)
 

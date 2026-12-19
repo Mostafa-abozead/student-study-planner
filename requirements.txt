@@ -8,3 +8,6 @@ gunicorn==23.0.0
 
 Flask-Login==0.6.3
 Flask-WTF==1.2.2
+mcp==1.26.0
+openai==2.14.0
+uvicorn==0.38.0
