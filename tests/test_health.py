@@ -17,6 +17,7 @@ def test_health_reports_unreachable_database(tmp_path):
     app = create_app(
         {
             "TESTING": True,
+            "SECRET_KEY": "test-only-secret",
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{not_a_directory}/health.sqlite3",
         }
     )
@@ -31,6 +32,7 @@ def test_health_reports_missing_schema_as_unhealthy():
     app = create_app(
         {
             "TESTING": True,
+            "SECRET_KEY": "test-only-secret",
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "SQLALCHEMY_ENGINE_OPTIONS": {
                 "connect_args": {"check_same_thread": False},

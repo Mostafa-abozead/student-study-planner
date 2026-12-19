@@ -1,3 +1,9 @@
+import asyncio
+import hashlib
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+
 from flask_login import current_user, login_required
 from flask import (
     Blueprint,
@@ -12,7 +18,7 @@ from flask import (
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .models import PRIORITIES, STATUSES, Task, TaskAttachment, db
+from .models import MCPAccessToken, PRIORITIES, STATUSES, Task, TaskAttachment, db
 from .storage import (
     AttachmentStorageError,
     AttachmentValidationError,
@@ -386,6 +392,67 @@ def update_status(task_id):
         return render_template("database_error.html"), 503
 
     return redirect(url_for("tasks.task_detail", task_id=task.id))
+
+
+@bp.get("/assistant")
+def assistant_page():
+    return render_template("assistant.html")
+
+
+@bp.post("/api/assistant/chat")
+def assistant_chat():
+    payload = request.get_json(silent=True) or {}
+    prompt = payload.get("prompt")
+
+    if not isinstance(prompt, str) or not prompt.strip():
+        return jsonify(error="Write a message before sending."), 400
+    prompt = prompt.strip()
+    if len(prompt) > 6000:
+        return jsonify(error="Please keep the conversation under 6,000 characters."), 400
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return jsonify(
+            error="The AI assistant is not configured yet. An administrator must add the Google Gemini API key to the server environment."
+        ), 503
+
+    raw_token = secrets.token_urlsafe(32)
+    token_record = MCPAccessToken(
+        user_id=current_user.id,
+        token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+        name="Website AI Chat",
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+    )
+    db.session.add(token_record)
+    db.session.commit()
+
+    try:
+        from mcp_server.agent import run_agent
+
+        answer = asyncio.run(
+            run_agent(
+                prompt=prompt,
+                token=raw_token,
+                server_url=os.environ.get("MCP_SERVER_URL", "http://mcp:8001/mcp"),
+                api_key=api_key,
+                model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+            )
+        )
+        return jsonify(reply=answer)
+    except Exception:
+        current_app.logger.exception("Website AI assistant request failed")
+        return jsonify(
+            error="The AI assistant could not complete that request. Please try again."
+        ), 502
+    finally:
+        try:
+            token_record = db.session.get(MCPAccessToken, token_record.id)
+            if token_record is not None and token_record.revoked_at is None:
+                token_record.revoked_at = datetime.now(timezone.utc)
+                db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception("Failed to revoke temporary website MCP token")
 
 
 @bp.get("/health")

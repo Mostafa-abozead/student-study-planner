@@ -2,18 +2,22 @@
 
 Student Study Planner is a server-rendered Flask/Jinja2 web application for university students to organize coursework tasks and optional study-document attachments. It is containerized with Docker Compose and deployed on a single Linux EC2 instance in a custom AWS VPC; PostgreSQL data is persisted on an attached EBS volume and task attachments are stored in a private, versioned S3 bucket.
 
-## Live deployment (Milestone B)
+## Current live deployment (bonus branch)
+
+The project was moved to a replacement EC2 server. The currently configured public IPv4 address is **50.19.125.251**.
 
 | Item | Link |
 |---|---|
-| Application (task list) | [http://3.218.105.179/tasks](http://3.218.105.179/tasks) |
-| Base URL | [http://3.218.105.179](http://3.218.105.179) |
-| Health check | [http://3.218.105.179/health](http://3.218.105.179/health) |
+| Application (task list) | [http://50.19.125.251/tasks](http://50.19.125.251/tasks) |
+| AI Assistant | [http://50.19.125.251/assistant](http://50.19.125.251/assistant) |
+| Base URL | [http://50.19.125.251](http://50.19.125.251) |
+| Health check | [http://50.19.125.251/health](http://50.19.125.251/health) |
 
-This is the Milestone B deployment running on the EC2 instance with Docker Compose (`compose.yaml` + `compose.ec2.yaml`). Notes:
+The current deployment uses Docker Compose (`compose.yaml` + `compose.ec2.yaml`) on the replacement EC2 instance. Notes:
 
-- The endpoint is **HTTP only** (TCP 80) and has no authentication (see Known MVP limitation below).
-- The EC2 public IPv4 address is **dynamic**: the Learner Lab stops the instance at the end of each session (up to 4 hours) and the address changes after a stop/start. If the link does not respond, the instance may be stopped or the address may have changed; the current address is read from the EC2 console or AWS CLI.
+- The endpoint is **HTTP only** (TCP 80). The bonus branch adds email/password login and per-student task ownership; see the authentication section below.
+- The address `50.19.125.251` is the last confirmed public IPv4 address after the server move. Do not assume it is an Elastic IP: if the instance is stopped/started and no Elastic IP is associated, the public address can change. Update these links whenever the public address changes.
+- Older addresses elsewhere in the repository are retained only as historical deployment/evidence records and are not the current live links.
 - Evidence for the deployment is under `submission/milestone-b/`.
 
 **Submission status:** Milestone C team contributions are recorded in [Team Contribution Log](submission/milestone-c/CONTRIBUTIONS.md) and report Appendix B. On **2026-12-18**, the owner confirmed that all six members reviewed and approved the roster/shared-contribution summary, confirmed live-demonstration participation, and acknowledged team responsibility for submitted work and AI-assisted content. The report PDF was regenerated from the current Markdown after PR #1 was merged and committed to `main` by GitHub Actions; the 12-page A4 PDF passed text/content checks for Appendices B and C. Test outcomes remain based on existing captured evidence and the owner's prior execution confirmation; cleanup remains **NOT TESTED** in attached records and approval-gated. No per-member AI-use log or OpenCode model/version was recorded; add those details only if explicitly required by the course. The package is **READY FOR SUBMISSION**, provided the rubric does not separately require per-member AI attribution/model details or tested-cleanup evidence. See [Project status](PROJECT_STATUS.md).
@@ -28,7 +32,7 @@ This is the Milestone B deployment running on the EC2 instance with Docker Compo
 - Optional one-to-one task attachments: upload or replace a file, store metadata in PostgreSQL, and download via a short-lived presigned S3 GET URL redirect.
 - `GET /health` checks database connectivity and the expected `tasks` table; returns HTTP 503 on failure.
 
-Known MVP limitation: the application has **no authentication**. Anyone who can reach a task detail page can access its task actions and attachment upload/download actions. The S3 bucket is private and uses Block Public Access plus presigned URLs, but that does not provide per-user authorization.
+Historical Milestone B limitation: the original MVP had no authentication. This bonus branch adds email/password authentication and enforces per-student task ownership for task and attachment routes. The S3 bucket remains private and uses Block Public Access plus presigned URLs; S3 privacy is an additional storage boundary, not a replacement for application authorization.
 
 ## 2. Technologies
 
@@ -52,7 +56,7 @@ Captured evidence (reviewed; no independent live AWS revalidation was performed 
 - Security Group `sg-0c87bae3546ee0684` allows HTTP TCP 80 from `0.0.0.0/0` and SSH TCP 22 from restricted sources, with **no TCP 5432 rule**.
 - `compose.ec2.yaml` publishes `web` on EC2 host port 80 and replaces the named database volume with a bind mount from `EBS_DATA_DIR` on the separately attached 20 GiB EBS data volume (`/mnt/study-data`), while keeping PostgreSQL unpublished.
 - A private S3 bucket (region `us-east-1`) with versioning enabled, Block Public Access all on, and object key `tasks/<task_id>/attachment`; the `web` container uses boto3's default credential provider chain (instance role, no static keys) for `PutObject`/`GetObject`/presigned GET URL generation.
-- The EC2 public IPv4 address is dynamic after stop/start (captures show `3.238.89.157`, `3.218.143.114` and, for the Milestone B deployment, `3.218.105.179`); do not treat any captured address as permanent.
+- The architecture/evidence captures describe the earlier Milestone C/Milestone B deployment and show historical public IPv4 addresses (`3.238.89.157`, `3.218.143.114`, and `3.218.105.179`). The replacement server's last confirmed address is `50.19.125.251`; the captured architecture details and historical addresses are not a live inventory of the replacement instance.
 
 See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot). Solid diagram elements are evidenced as deployed; dashed elements are conceptual/not-deployed, restored-state, or inferred relationships; undeployed services are explicitly marked not deployed.
 
@@ -204,7 +208,7 @@ The following procedure matches the repository configuration and the captured as
    curl -i http://127.0.0.1/health
    ```
 
-6. Verify the public endpoint using the instance's **current** public IPv4 address (it changes after stop/start): `http://<current-public-ip>/health` and `/tasks` (Milestone B deployment: [http://3.218.105.179](http://3.218.105.179)). Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
+6. Verify the public endpoint using the instance's **current** public IPv4 address: `http://<current-public-ip>/health`, `/tasks`, and (on this bonus branch) `/assistant`. The last confirmed address after the server move is [http://50.19.125.251](http://50.19.125.251); verify it in the EC2 console before relying on it because it may change if it is not an Elastic IP. Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
 
 For attachment upload, the EC2 instance role must permit the needed S3 operations on the bucket/key prefix (the observed `LabRole` allows application access; exact policy actions and an actual denied-action API call were not captured, though a policy-simulator `ImplicitDeny` result is recorded; the owner confirmed required IAM/security tests were successfully executed). See [IAM permission matrix](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md).
 
@@ -240,7 +244,9 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 
 ## 12. Documentation and submission links
 
-- **Live Milestone B deployment:** [http://3.218.105.179](http://3.218.105.179) (HTTP; address is dynamic after EC2 stop/start)
+- **Current bonus-branch deployment:** [http://50.19.125.251](http://50.19.125.251) (last confirmed public IPv4; HTTP; may change if no Elastic IP is associated)
+- **Current AI Assistant:** [http://50.19.125.251/assistant](http://50.19.125.251/assistant)
+- **Historical Milestone B deployment:** `http://3.218.105.179` (retained only in historical evidence; not the current server)
 - [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
@@ -294,3 +300,54 @@ before being made visible; the application never guesses ownership.
 Run `pytest` in the project environment. The authentication and task ownership
 tests cover account creation, password hashing, duplicate email handling,
 unauthenticated access, and cross-account task isolation.
+
+
+## AI Agent and remote MCP tools (bonus branch)
+
+This branch includes a separate Model Context Protocol (MCP) service using the
+official Python MCP SDK and Streamable HTTP. The MCP service shares the existing
+PostgreSQL database but is not published to the host; it is reachable only on the
+internal Compose network. The web service and the MCP service use the same
+existing SQLAlchemy models and task validation rules.
+
+### Available MCP tools
+
+- `list_tasks(limit)`: lists only the authenticated student's tasks.
+- `create_task(...)`: validates and creates a task for the authenticated student.
+- `update_task(task_id, ...)`: updates only a task owned by the authenticated student.
+
+The MCP server requires an Authorization Bearer token. Tokens are generated with
+`flask --app run create-mcp-token --email student@example.com`, shown only once,
+stored as SHA-256 digests, expire after a configurable number of days (1–365),
+and can be revoked with `flask --app run revoke-mcp-token --token-id 1`.
+Never put a token in Git, source code, screenshots, or chat messages.
+
+### Run locally
+
+1. Add a Google Gemini API key to your untracked local `.env` as `GEMINI_API_KEY`.
+2. Rebuild and start services: `docker compose up -d --build`.
+3. Create a token for an existing student:
+   `docker compose exec web flask --app run create-mcp-token --email student@example.com`.
+4. Keep the displayed token private. Set it in the shell as `MCP_ACCESS_TOKEN`.
+5. Run the agent from the web container, passing the token only to this command:
+   `docker compose exec -e MCP_ACCESS_TOKEN=YOUR_TOKEN web python agent_cli.py "Show my upcoming tasks"`.
+
+The agent connects to the MCP service over Streamable HTTP, calls `list_tools()` at runtime, converts
+the discovered MCP schemas into model tools, and executes model-selected tool
+calls through the MCP client. The provider/model are configurable with
+`GEMINI_API_KEY` and `GEMINI_MODEL`; the deployed configuration currently uses
+`gemini-3.5-flash-lite` (the environment variable can override the default).
+The Gemini API key is optional for the rest of the web application, but it is
+required for both the website assistant and the AI-agent CLI.
+
+### Website AI Assistant
+
+The signed-in student can open `/assistant` and chat with the Gemini-powered assistant. The chat endpoint is `POST /api/assistant/chat`. The backend creates a short-lived, user-scoped MCP access token for the request and does not expose the MCP token to browser JavaScript. The assistant can discover and call the MCP tools listed above; all tool operations remain scoped to the signed-in student's account. The Gemini API key stays in the server-side environment and must never be committed or sent to the browser.
+
+### Authentication and isolation
+
+The MCP HTTP middleware rejects missing, malformed, expired, and revoked tokens.
+It derives the student identity exclusively from the token record; tool inputs
+never accept a caller-supplied `user_id`. All database reads and updates are
+scoped by that authenticated identity. The MCP `/health` endpoint is a
+non-sensitive liveness response; the actual tool endpoint remains authenticated.
