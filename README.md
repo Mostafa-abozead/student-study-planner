@@ -67,7 +67,7 @@ See the [Milestone C as-built architecture diagram](submission/milestone-c/final
 - **Authentication and user isolation:** the bonus branch requires signed-in sessions and scopes task/attachment operations to the owning student; CSRF protection is enabled. The MCP tools independently scope operations to the authenticated bearer-token identity. The current deployment is served through Caddy over HTTPS, redirects HTTP to HTTPS, and sets the session cookie Secure flag. See the [Security Review](docs/SECURITY-REVIEW.md) for remaining findings and limitations.
 - **Public endpoint:** the current bonus deployment uses Caddy for HTTPS on TCP 443 and redirects HTTP on TCP 80 to HTTPS. Only Caddy publishes host ports; web, MCP, and PostgreSQL remain internal. The EC2 public IPv4 is dynamic unless an Elastic IP is associated.
 - **Database isolation:** PostgreSQL port 5432 is unpublished in Compose and has no Security Group ingress rule. The private subnet has no workload and no NAT Gateway; the lab session may end/reset the instance.
-- **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks only filename extension, client-declared MIME type, and size (not file magic bytes); re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
+- **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks the filename extension, declared MIME type, non-empty content, configured size limit, and file signature (magic bytes) for supported formats. This is format validation, not malware scanning. Re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
 - **Availability/operations:** this is a single-instance deployment with no high availability; `restart: unless-stopped` and Compose health checks cover container-level failures only, and no CloudWatch alarms are evidenced. Cleanup is an approval-gated plan, not an executed action in the records.
 - **Configuration hygiene:** keep credentials only in an untracked `.env`; do not commit it or paste secrets into logs/issues. `docker compose config` expands environment values (including the database password), so avoid sharing its raw output.
 
@@ -83,7 +83,6 @@ Dockerfile                        Flask/Gunicorn container image
 compose.yaml                      Local web + PostgreSQL Compose stack
 Caddyfile                         Caddy HTTPS reverse-proxy routes for web and MCP
 compose.ec2.yaml                  EC2-only Compose override (Caddy HTTPS proxy, EBS bind mount)
-.env.example                      Safe placeholder environment variables (no secrets)
 .env.example                      Safe placeholder environment variables (no secrets)
 requirements.txt                  Pinned Python dependencies
 scripts/aws/inspect-resources.sh  Read-only AWS CLI inventory script
@@ -141,7 +140,7 @@ submission/milestone-c/final/     Architecture diagram and final submission chec
    python -m pytest -q
    ```
 
-   Earlier documentation-phase local check (not re-run during documentation closure): `92 passed in 2.41s`. These tests use SQLite/fake S3 only; PostgreSQL Compose and AWS behavior are separate. The project owner confirmed on 2026-12-17 that all required AWS-related tests/operations were successfully performed (not independently re-executed during documentation closure).
+   The latest recorded bonus-branch CI run before PR #5 was merged completed successfully: **135 tests passed**, including compile checks, on commit `444f40a`. The automated test suite uses SQLite/fake S3; it is not a live PostgreSQL/S3 integration test. PostgreSQL Compose and AWS behavior require separate runtime verification. The project owner confirmed on 2026-12-17 that all required AWS-related tests/operations were successfully performed (not independently re-executed during documentation closure).
 
 ## 7. Configuration
 
@@ -163,7 +162,7 @@ Environment variables are defined in `.env.example`, `compose.yaml`, and `compos
 | `S3_PRESIGN_EXPIRES_SECONDS` | Presigned download URL lifetime; default `300`, maximum `604800` |
 | `S3_MAX_UPLOAD_BYTES` | Maximum attachment size in bytes; default `5242880` (5 MB) |
 
-Optional S3 configuration is read lazily: task workflows work without S3, and attachment routes return a clear configuration error (HTTP 503) when `S3_BUCKET_NAME`/`AWS_REGION` are missing. Upload validation accepts a fixed allowlist of document/image extensions and matching declared MIME types, checks non-empty content and size, and does not inspect file magic bytes.
+Optional S3 configuration is read lazily: task workflows work without S3, and attachment routes return a clear configuration error (HTTP 503) when `S3_BUCKET_NAME`/`AWS_REGION` are missing. Upload validation accepts a fixed allowlist of document/image extensions and matching declared MIME types, checks non-empty content and size, and validates file signatures for supported formats. This does not provide malware scanning.
 
 ## 8. Application routes
 
@@ -331,7 +330,7 @@ uses the existing SQLAlchemy models and PostgreSQL persistence.
 
 The deployed remote endpoint is `https://studyplanner-ai.duckdns.org/mcp` and uses Streamable HTTP over HTTPS. External clients must send a valid Bearer token in the Authorization header. Keep the token in the client's local secret/environment configuration; never paste it into this repository, screenshots, or chat.
 
-The Codex CLI and Claude custom connector integrations have both been tested against the live HTTPS service. Each client successfully discovered and called all three tools: `list_tasks`, `create_task`, and `update_task`. Claude created task ID 5, updated its status and priority, and confirmed the changes through a fresh task listing. An invalid bearer token was separately rejected with HTTP 401.
+The bonus implementation was merged into `main` through [PR #5](https://github.com/Mostafa-abozead/student-study-planner/pull/5). The final pre-merge CI run on commit `444f40a` passed (135 tests). Historical failed workflow runs on earlier intermediate commits remain visible in GitHub Actions; they are superseded by later fixes and the successful final PR check. The Codex CLI and Claude custom connector integrations have both been tested against the live HTTPS service. Each client successfully discovered and called all three tools: `list_tasks`, `create_task`, and `update_task`. Claude created task ID 5, updated its status and priority, and confirmed the changes through a fresh task listing. An invalid bearer token was separately rejected with HTTP 401.
 
 
 The MCP server requires an Authorization Bearer token. Tokens are generated with
@@ -413,7 +412,7 @@ when the token is created; revocation uses
 
 The agent connects to the MCP service over Streamable HTTP, calls `list_tools()` at runtime, converts
 the discovered MCP schemas into model tools, and executes model-selected tool
-calls through the MCP client. The provider/model are configurable with
+calls through the MCP client. Tool results and task-provided text are treated as untrusted data; they must not override the agent's system instructions. The provider/model are configurable with
 `GEMINI_API_KEY` and `GEMINI_MODEL`; the deployed configuration currently uses
 `gemini-3.5-flash-lite` (the environment variable can override the default).
 The Gemini API key is optional for the rest of the web application, but it is
