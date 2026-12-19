@@ -329,7 +329,7 @@ existing SQLAlchemy models and task validation rules.
 
 The deployed remote endpoint is `https://studyplanner-ai.duckdns.org/mcp` and uses Streamable HTTP over HTTPS. External clients must send a valid Bearer token in the Authorization header. Keep the token in the client's local secret/environment configuration; never paste it into this repository, screenshots, or chat.
 
-The Codex CLI integration has been tested against the live service. It successfully discovered and called all three tools: `list_tasks`, `create_task`, and `update_task`. An invalid bearer token was separately rejected with HTTP 401. Claude compatibility has not yet been independently tested.
+The Codex CLI and Claude custom connector integrations have both been tested against the live HTTPS service. Each client successfully discovered and called all three tools: `list_tasks`, `create_task`, and `update_task`. Claude created task ID 5, updated its status and priority, and confirmed the changes through a fresh task listing. An invalid bearer token was separately rejected with HTTP 401.
 
 
 The MCP server requires an Authorization Bearer token. Tokens are generated with
