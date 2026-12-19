@@ -8,17 +8,19 @@ The project was moved to a replacement EC2 server. The currently configured publ
 
 | Item | Link |
 |---|---|
-| Application (task list) | [http://50.19.125.251/tasks](http://50.19.125.251/tasks) |
-| AI Assistant | [http://50.19.125.251/assistant](http://50.19.125.251/assistant) |
-| Base URL | [http://50.19.125.251](http://50.19.125.251) |
-| Health check | [http://50.19.125.251/health](http://50.19.125.251/health) |
+| Application (task list) | [https://studyplanner-ai.duckdns.org/tasks](https://studyplanner-ai.duckdns.org/tasks) |
+| AI Assistant | [https://studyplanner-ai.duckdns.org/assistant](https://studyplanner-ai.duckdns.org/assistant) |
+| Base URL | [https://studyplanner-ai.duckdns.org](https://studyplanner-ai.duckdns.org) |
+| Health check | [https://studyplanner-ai.duckdns.org/health](https://studyplanner-ai.duckdns.org/health) |
+| Remote MCP endpoint | [https://studyplanner-ai.duckdns.org/mcp](https://studyplanner-ai.duckdns.org/mcp) |
 
-The current deployment uses Docker Compose (`compose.yaml` + `compose.ec2.yaml`) on the replacement EC2 instance. Notes:
+The current bonus deployment uses Docker Compose (`compose.yaml` + `compose.ec2.yaml`) on the replacement EC2 instance, with Caddy as the public HTTPS reverse proxy. Notes:
 
-- The endpoint is **HTTP only** (TCP 80). The bonus branch adds email/password login and per-student task ownership; see the authentication section below.
-- The address `50.19.125.251` is the last confirmed public IPv4 address after the server move. Do not assume it is an Elastic IP: if the instance is stopped/started and no Elastic IP is associated, the public address can change. Update these links whenever the public address changes.
-- Older addresses elsewhere in the repository are retained only as historical deployment/evidence records and are not the current live links.
-- Evidence for the deployment is under `submission/milestone-b/`.
+- The public site redirects HTTP to HTTPS. Caddy terminates TLS and proxies normal web routes to the Flask/Gunicorn service and `/mcp` to the internal MCP service. The web and MCP container ports and PostgreSQL are not directly published.
+- The domain `studyplanner-ai.duckdns.org` currently resolves to the replacement server's last confirmed public IPv4 address, `50.19.125.251`. The address is not confirmed as an Elastic IP and may change after an EC2 stop/start; update DNS and this table if it changes.
+- The HTTPS login endpoint, HTTP-to-HTTPS redirect, Secure session cookie, and invalid-token HTTP 401 response were checked on 2026-12-19. External Codex and Claude both successfully exercised all three MCP tools (`list_tasks`, `create_task`, and `update_task`) against the same HTTPS endpoint on 2026-12-19.
+- Older addresses elsewhere in the repository are retained only as historical deployment/evidence records and are not current live links.
+- The current bonus deployment's request paths are documented in [Bonus HTTPS and Remote MCP Architecture](docs/BONUS-MCP-ARCHITECTURE.md). The Milestone C AWS diagram remains a historical point-in-time infrastructure record and is intentionally unchanged.
 
 **Submission status:** Milestone C team contributions are recorded in [Team Contribution Log](submission/milestone-c/CONTRIBUTIONS.md) and report Appendix B. On **2026-12-18**, the owner confirmed that all six members reviewed and approved the roster/shared-contribution summary, confirmed live-demonstration participation, and acknowledged team responsibility for submitted work and AI-assisted content. The report PDF was regenerated from the current Markdown after PR #1 was merged and committed to `main` by GitHub Actions; the 12-page A4 PDF passed text/content checks for Appendices B and C. Test outcomes remain based on existing captured evidence and the owner's prior execution confirmation; cleanup remains **NOT TESTED** in attached records and approval-gated. No per-member AI-use log or OpenCode model/version was recorded; add those details only if explicitly required by the course. The package is **READY FOR SUBMISSION**, provided the rubric does not separately require per-member AI attribution/model details or tested-cleanup evidence. See [Project status](PROJECT_STATUS.md).
 
@@ -53,17 +55,17 @@ Captured evidence (reviewed; no independent live AWS revalidation was performed 
 
 - One EC2 instance `i-07cebb64a1b4a26b3` (`t3.small`, `us-east-1a`, running) in the public subnet `10.20.1.0/24` of custom VPC `10.20.0.0/16`.
 - Public route table `0.0.0.0/0` to Internet Gateway `igw-003ea406b77452827`; private subnet `10.20.2.0/24` has a local-only route and hosts **no workload** (conceptual internal-tier placement; no NAT Gateway).
-- Security Group `sg-0c87bae3546ee0684` allows HTTP TCP 80 from `0.0.0.0/0` and SSH TCP 22 from restricted sources, with **no TCP 5432 rule**.
-- `compose.ec2.yaml` publishes `web` on EC2 host port 80 and replaces the named database volume with a bind mount from `EBS_DATA_DIR` on the separately attached 20 GiB EBS data volume (`/mnt/study-data`), while keeping PostgreSQL unpublished.
+- Historical Milestone C Security Group capture `sg-0c87bae3546ee0684` allowed HTTP TCP 80 from `0.0.0.0/0` and SSH TCP 22 from restricted sources, with **no TCP 5432 rule**. This is not a live inventory of the replacement server's current rules.
+- The current `compose.ec2.yaml` replaces the named database volume with a bind mount from `EBS_DATA_DIR` on the separately attached EBS data volume (`/mnt/study-data`), disables direct host publishing for `web`, and adds Caddy as the only public entry point on ports 80/443. PostgreSQL and MCP remain unpublished.
 - A private S3 bucket (region `us-east-1`) with versioning enabled, Block Public Access all on, and object key `tasks/<task_id>/attachment`; the `web` container uses boto3's default credential provider chain (instance role, no static keys) for `PutObject`/`GetObject`/presigned GET URL generation.
 - The architecture/evidence captures describe the earlier Milestone C/Milestone B deployment and show historical public IPv4 addresses (`3.238.89.157`, `3.218.143.114`, and `3.218.105.179`). The replacement server's last confirmed address is `50.19.125.251`; the captured architecture details and historical addresses are not a live inventory of the replacement instance.
 
-See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot). Solid diagram elements are evidenced as deployed; dashed elements are conceptual/not-deployed, restored-state, or inferred relationships; undeployed services are explicitly marked not deployed.
+See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot) for the historical Milestone C infrastructure snapshot. The current bonus deployment has a separate [HTTPS and Remote MCP architecture](docs/BONUS-MCP-ARCHITECTURE.md).
 
 ### Security boundaries and operational constraints
 
-- **No authentication or user isolation:** anyone who can reach a task page can view, edit, or delete tasks and use its attachment upload/download actions. The HTML forms also rely on plain POST requests with no CSRF tokens.
-- **Public endpoint is HTTP only:** the deployed setup publishes `web` on TCP port 80 with `0.0.0.0/0` ingress and no HTTPS reverse proxy or load balancer is evidenced. Public IPv4 is dynamic after EC2 stop/start; no Elastic IP is evidenced.
+- **Authentication and user isolation:** the bonus branch requires signed-in sessions and scopes task/attachment operations to the owning student; CSRF protection is enabled. The MCP tools independently scope operations to the authenticated bearer-token identity. The current deployment is served through Caddy over HTTPS, redirects HTTP to HTTPS, and sets the session cookie Secure flag. See the [Security Review](docs/SECURITY-REVIEW.md) for remaining findings and limitations.
+- **Public endpoint:** the current bonus deployment uses Caddy for HTTPS on TCP 443 and redirects HTTP on TCP 80 to HTTPS. Only Caddy publishes host ports; web, MCP, and PostgreSQL remain internal. The EC2 public IPv4 is dynamic unless an Elastic IP is associated.
 - **Database isolation:** PostgreSQL port 5432 is unpublished in Compose and has no Security Group ingress rule. The private subnet has no workload and no NAT Gateway; the lab session may end/reset the instance.
 - **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks only filename extension, client-declared MIME type, and size (not file magic bytes); re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
 - **Availability/operations:** this is a single-instance deployment with no high availability; `restart: unless-stopped` and Compose health checks cover container-level failures only, and no CloudWatch alarms are evidenced. Cleanup is an approval-gated plan, not an executed action in the records.
@@ -79,7 +81,9 @@ pytest.ini                        Pytest test path configuration
 Dockerfile                        Flask/Gunicorn container image
 .dockerignore                     Build-context exclusions
 compose.yaml                      Local web + PostgreSQL Compose stack
-compose.ec2.yaml                  EC2-only Compose override (host port 80, EBS bind mount)
+Caddyfile                         Caddy HTTPS reverse-proxy routes for web and MCP
+compose.ec2.yaml                  EC2-only Compose override (Caddy HTTPS proxy, EBS bind mount)
+.env.example                      Safe placeholder environment variables (no secrets)
 .env.example                      Safe placeholder environment variables (no secrets)
 requirements.txt                  Pinned Python dependencies
 scripts/aws/inspect-resources.sh  Read-only AWS CLI inventory script
@@ -150,6 +154,8 @@ Environment variables are defined in `.env.example`, `compose.yaml`, and `compos
 | `POSTGRES_PASSWORD` | PostgreSQL password; choose a private URL-safe value; required by Compose |
 | `WEB_PORT` | Local host port for `web` (default `5000`); ignored for EC2 publish override |
 | `WEB_BIND_ADDRESS` | Local host bind address (default `127.0.0.1`); ignored for EC2 publish override |
+| `SESSION_COOKIE_SECURE` | Enables the Secure session-cookie attribute; set to `true` behind HTTPS |
+| `TRUST_PROXY` | Enables one-hop Werkzeug `ProxyFix` handling behind the trusted Caddy reverse proxy; default `false`, set to `true` for the EC2 proxy deployment |
 | `EBS_DATA_DIR` | EC2-only required host directory on the mounted EBS volume, e.g. `/mnt/study-data/postgres`; Compose refuses to start the override when unset |
 | `DATABASE_URL` | SQLAlchemy URL; Compose constructs it as PostgreSQL at `db:5432`; direct Flask execution needs it in the environment |
 | `S3_BUCKET_NAME` | Private S3 bucket for task attachments; leave empty to keep attachment actions unavailable (HTTP 503 configuration error) while task workflows run |
@@ -193,6 +199,8 @@ The following procedure matches the repository configuration and the captured as
    POSTGRES_USER=<database-user>
    POSTGRES_PASSWORD=<private-url-safe-password>
    EBS_DATA_DIR=/mnt/study-data/postgres
+   SESSION_COOKIE_SECURE=true
+   TRUST_PROXY=true
    S3_BUCKET_NAME=<existing-private-bucket>
    AWS_REGION=us-east-1
    S3_PRESIGN_EXPIRES_SECONDS=300
@@ -208,7 +216,7 @@ The following procedure matches the repository configuration and the captured as
    curl -i http://127.0.0.1/health
    ```
 
-6. Verify the public endpoint using the instance's **current** public IPv4 address: `http://<current-public-ip>/health`, `/tasks`, and (on this bonus branch) `/assistant`. The last confirmed address after the server move is [http://50.19.125.251](http://50.19.125.251); verify it in the EC2 console before relying on it because it may change if it is not an Elastic IP. Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
+6. Verify the current bonus deployment at `https://studyplanner-ai.duckdns.org/health`, `/tasks`, and `/assistant`. Confirm HTTP redirects to HTTPS. The domain's last confirmed IPv4 target is `50.19.125.251`, but Elastic IP association is not verified. The Security Group must allow TCP 80/443 for Caddy and restricted SSH; do not expose TCP 8000, 8001, or 5432.
 
 For attachment upload, the EC2 instance role must permit the needed S3 operations on the bucket/key prefix (the observed `LabRole` allows application access; exact policy actions and an actual denied-action API call were not captured, though a policy-simulator `ImplicitDeny` result is recorded; the owner confirmed required IAM/security tests were successfully executed). See [IAM permission matrix](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md).
 
@@ -219,7 +227,7 @@ For attachment upload, the EC2 instance role must permit the needed S3 operation
 - **`/health` returns 503 with `database: unavailable`:** check `docker compose ... ps` and `logs db`; confirm `db` is healthy and `web` can resolve `db:5432` on the Compose network; also confirm the `tasks` table exists (Compose runs `flask --app run init-db` before Gunicorn).
 - **Attachment action returns HTTP 503 configuration error:** set `S3_BUCKET_NAME` and `AWS_REGION` in the web environment; verify the instance role can reach S3 and the bucket exists in that region. Without those variables normal task pages still work.
 - **Upload rejected (HTTP 400/413):** check extension/MIME allowlist, non-empty file, and configured `S3_MAX_UPLOAD_BYTES`; validation does not inspect file contents.
-- **EC2 public URL unreachable after a restart:** the public IPv4 may have changed; read the current public IP from the console/CLI. Confirm instance status checks and Security Group port 80 rule.
+- **EC2 public URL unreachable after a restart:** the public IPv4 may have changed; read the current public IP from the console/CLI and update DuckDNS. Confirm instance status checks and Security Group TCP 80/443 rules for Caddy.
 - **Database data appears empty on EC2:** confirm the data EBS volume is attached and mounted at `/mnt/study-data`, `EBS_DATA_DIR` points to the existing directory, and the EC2 override was used; the base `compose.yaml` uses a local named volume instead.
 - **Local data disappearing after `down`:** avoid `docker compose down -v` unless permanent local deletion is explicitly intended; plain `down` preserves the `postgres_data` named volume.
 - **AWS CLI inventory script errors:** run `scripts/aws/inspect-resources.sh --help`; verify AWS CLI v2 is installed, valid lab credentials/region are configured (default credential chain; no embedded credentials), and the bucket name is passed with `--bucket` or `S3_BUCKET_NAME`.
@@ -244,10 +252,10 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 
 ## 12. Documentation and submission links
 
-- **Current bonus-branch deployment:** [http://50.19.125.251](http://50.19.125.251) (last confirmed public IPv4; HTTP; may change if no Elastic IP is associated)
-- **Current AI Assistant:** [http://50.19.125.251/assistant](http://50.19.125.251/assistant)
+- **Current bonus-branch deployment:** [https://studyplanner-ai.duckdns.org](https://studyplanner-ai.duckdns.org) (HTTPS; currently points to `50.19.125.251`; may change if no Elastic IP is associated)
+- **Current AI Assistant:** [https://studyplanner-ai.duckdns.org/assistant](https://studyplanner-ai.duckdns.org/assistant)
+- **Remote MCP endpoint:** [https://studyplanner-ai.duckdns.org/mcp](https://studyplanner-ai.duckdns.org/mcp) (Bearer token required)
 - **Historical Milestone B deployment:** `http://3.218.105.179` (retained only in historical evidence; not the current server)
-- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
 - [Milestone C T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md)
@@ -262,6 +270,7 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 - [Cleanup checklist (not tested)](submission/milestone-c/evidence/08-r8-operations/MC-R8-12-cleanup-checklist.md)
 - [Final submission checklist](submission/milestone-c/final/SUBMISSION-CHECKLIST.md)
 - [AWS CLI inventory script](scripts/aws/inspect-resources.sh)
+- [Security review and remediation priorities](docs/SECURITY-REVIEW.md)
 - [Project status](PROJECT_STATUS.md)
 - [Milestone B report](submission/milestone-b/Milestone-B-Report.md) and [Milestone B evidence index](submission/milestone-b/evidence-index.md) (closed/immutable)
 
@@ -305,22 +314,92 @@ unauthenticated access, and cross-account task isolation.
 ## AI Agent and remote MCP tools (bonus branch)
 
 This branch includes a separate Model Context Protocol (MCP) service using the
-official Python MCP SDK and Streamable HTTP. The MCP service shares the existing
-PostgreSQL database but is not published to the host; it is reachable only on the
-internal Compose network. The web service and the MCP service use the same
-existing SQLAlchemy models and task validation rules.
+official Python MCP SDK and Streamable HTTP. The MCP service is not published to the host; it is reachable only through the
+internal Compose network and the HTTPS reverse proxy. The web task create/edit/status operations
+and all MCP task tools call the shared `app/task_service.py` application service layer.
+That layer centralizes input validation and user-scoped task ownership checks;
+MCP tools do not query or mutate SQLAlchemy models directly. The service layer
+uses the existing SQLAlchemy models and PostgreSQL persistence.
 
 ### Available MCP tools
 
-- `list_tasks(limit)`: lists only the authenticated student's tasks.
-- `create_task(...)`: validates and creates a task for the authenticated student.
-- `update_task(task_id, ...)`: updates only a task owned by the authenticated student.
+- **Read — `list_tasks(limit: integer = 20)`**: lists the authenticated student's tasks, ordered by due date; `limit` must be 1–100.
+- **Write — `create_task(title: string, course: string, due_date: string, description: string = "", priority: string = "Medium", status: string = "To Do")`**: validates and creates a task. The due date uses `YYYY-MM-DD`; priority is `Low | Medium | High`; status is `To Do | In Progress | Completed`.
+- **Write — `update_task(task_id: integer, title?: string, course?: string, due_date?: string, description?: string, priority?: string, status?: string)`**: updates only the specified task owned by the authenticated student. Omitted fields remain unchanged. The same validation and allowed values as `create_task` apply.
+
+### Remote MCP endpoint and external clients
+
+The deployed remote endpoint is `https://studyplanner-ai.duckdns.org/mcp` and uses Streamable HTTP over HTTPS. External clients must send a valid Bearer token in the Authorization header. Keep the token in the client's local secret/environment configuration; never paste it into this repository, screenshots, or chat.
+
+The Codex CLI and Claude custom connector integrations have both been tested against the live HTTPS service. Each client successfully discovered and called all three tools: `list_tasks`, `create_task`, and `update_task`. Claude created task ID 5, updated its status and priority, and confirmed the changes through a fresh task listing. An invalid bearer token was separately rejected with HTTP 401.
+
 
 The MCP server requires an Authorization Bearer token. Tokens are generated with
 `flask --app run create-mcp-token --email student@example.com`, shown only once,
 stored as SHA-256 digests, expire after a configurable number of days (1–365),
 and can be revoked with `flask --app run revoke-mcp-token --token-id 1`.
 Never put a token in Git, source code, screenshots, or chat messages.
+
+### Connect Claude and Codex
+
+Create a separate, revocable MCP token for each external client from an authenticated
+student account. Run the command in the web container and copy the one-time output
+directly into that client's local secret store; never commit it or paste it into chat:
+
+```bash
+docker compose exec web flask --app run create-mcp-token --email student@example.com --name "Codex"
+docker compose exec web flask --app run create-mcp-token --email student@example.com --name "Claude"
+```
+
+**Codex CLI (remote MCP):**
+
+1. Store the token in the environment of the shell that will launch Codex. In
+   PowerShell, set `$env:STUDY_PLANNER_MCP_TOKEN` to the token value locally.
+   Do not include the value in screenshots or terminal transcripts.
+2. Add this server entry to `~/.codex/config.toml` (or merge it with the existing
+   configuration):
+
+   ```toml
+   [mcp_servers.study_planner]
+   url = "https://studyplanner-ai.duckdns.org/mcp"
+   bearer_token_env_var = "STUDY_PLANNER_MCP_TOKEN"
+   ```
+
+3. Restart Codex from the shell where the environment variable is set, then ask it
+   to list available MCP tools. Confirm that `list_tasks`, `create_task`, and
+   `update_task` are discovered.
+
+**Claude custom connector:**
+
+1. Open Claude Settings → Connectors → Add custom connector.
+2. Enter server URL: `https://studyplanner-ai.duckdns.org/mcp`.
+3. Choose **API key** authentication. Set **Send as** to
+   `Authorization: Bearer`, then enter the token value in the API key field.
+   Do not add a second Bearer prefix if the connector adds it automatically.
+4. Save/connect, then confirm that Claude can discover the three MCP tools.
+
+**Token safety and revocation:** Treat each token like a password. Use one token per
+client, keep it in that client's secret/environment configuration, and revoke the
+corresponding token record when a client is no longer needed. The token ID is shown
+when the token is created; revocation uses
+`flask --app run revoke-mcp-token --token-id <id>`. Never put real tokens in
+`config.toml`, Git, screenshots, issue reports, or chat.
+
+### Troubleshooting
+
+- **HTTP 401 from `/mcp`:** the token is missing, invalid, expired, or revoked.
+  Create a new token for the intended student account and update only that client's
+  local secret configuration. Never send the token in a support message.
+- **The client cannot discover tools:** confirm the exact endpoint ends in
+  `/mcp`, uses HTTPS, and the connector is configured for Streamable HTTP with
+  `Authorization: Bearer` authentication.
+- **Website assistant returns an error:** confirm the server-side
+  `GEMINI_API_KEY` and internal `MCP_SERVER_URL` settings are configured. Do not
+  expose or paste either secret/configuration value.
+- **HTTP 429:** the shared application rate limit was reached. Wait for the
+  applicable time window to reset; do not repeatedly retry in a tight loop.
+- **A tool reports that a task was not found:** the MCP identity is scoped to the
+  token owner's account. Use a token belonging to the student who owns the task.
 
 ### Run locally
 

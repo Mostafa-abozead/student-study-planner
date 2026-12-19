@@ -1,4 +1,5 @@
 from io import BytesIO
+import zipfile
 
 import pytest
 from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
@@ -109,13 +110,35 @@ def fake_s3(monkeypatch):
     return fake
 
 
+def _sample_attachment_bytes(filename):
+    extension = filename.rsplit(".", 1)[-1].lower()
+    if extension == "pdf":
+        return b"%PDF-1.4 test attachment"
+    if extension in {"doc", "ppt", "xls"}:
+        return bytes.fromhex("d0cf11e0a1b11ae1") + b"test"
+    if extension in {"docx", "pptx", "xlsx", "odt", "ods", "odp"}:
+        buffer = BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("mimetype", "application/test")
+        return buffer.getvalue()
+    if extension == "rtf":
+        return b"{\\rtf1 test}"
+    if extension == "png":
+        return bytes.fromhex("89504e470d0a1a0a") + b"test"
+    if extension in {"jpg", "jpeg"}:
+        return bytes.fromhex("ffd8ff") + b"test"
+    return b"0123456789"
+
+
 def upload_attachment(
     client,
     task_id,
-    data=b"%PDF-1.4 test attachment",
+    data=None,
     filename="notes.pdf",
     content_type="application/pdf",
 ):
+    if data is None:
+        data = _sample_attachment_bytes(filename)
     return client.post(
         f"/tasks/{task_id}/attachments",
         data={"attachment": (BytesIO(data), filename, content_type)},
@@ -413,7 +436,10 @@ def test_exact_configured_maximum_size_is_accepted(
     s3_config.config["S3_MAX_UPLOAD_BYTES"] = 10
     data = b"0123456789"
 
-    response = upload_attachment(client, task_id, data=data)
+    response = upload_attachment(
+        client, task_id, data=data, filename="notes.txt",
+        content_type="text/plain",
+    )
 
     assert response.status_code == 302
     assert len(data) == 10

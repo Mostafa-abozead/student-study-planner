@@ -1,12 +1,58 @@
 # Student Study Planner — Project Status
 
-**Status date:** 2026-12-18
+**Status date:** 2026-12-19
 
 **Current phase:** Milestone C — on 2026-12-18, the owner confirmed that all six members reviewed and approved the roster/shared-contribution summary, confirmed live-demonstration participation, and acknowledged team responsibility for submitted work and AI-assisted content. Shared focus areas remain organizational labels, not exclusive ownership claims or invented daily task records. PR #1 was merged into `main`, and the report PDF was regenerated from the current Markdown by GitHub Actions. **Submission readiness: READY FOR SUBMISSION**, provided the rubric does not separately require per-member AI-use attribution/OpenCode model details or tested-cleanup evidence. Cleanup remains approval-gated and NOT TESTED in attached records.
 
 **Owner confirmation (recorded 2026-12-17):** The project owner explicitly confirmed that all AWS-related tests and operations required for the project have already been successfully performed and does not want them repeated. Verification basis recorded for those items: **"Owner-confirmed successful execution; not independently re-executed during documentation closure."** The confirmation does not fabricate missing outputs, establish destructive cleanup execution, or constitute written instructor acceptance/waiver.
 
 **Authoritative entry points:** [README](README.md), [final report Markdown](submission/milestone-c/report/Milestone-C-Report.md) / [PDF](submission/milestone-c/report/Milestone-C-Report.pdf), [evidence index](submission/milestone-c/evidence-index.md), [T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md), and [submission checklist](submission/milestone-c/final/SUBMISSION-CHECKLIST.md).
+
+## Current bonus-branch deployment (2026-12-19)
+
+- **Branch:** `bonus/ai-agent-mcp` (the deployment with student accounts and the Gemini/MCP website assistant; do not confuse this with the historical Milestone C `main`-branch baseline below).
+- **Current public hostname:** `studyplanner-ai.duckdns.org` — [application](https://studyplanner-ai.duckdns.org/tasks), [AI Assistant](https://studyplanner-ai.duckdns.org/assistant), [health check](https://studyplanner-ai.duckdns.org/health), [remote MCP](https://studyplanner-ai.duckdns.org/mcp). The last confirmed IPv4 target is `50.19.125.251`; Elastic IP association is not verified.
+- The address was confirmed by the owner after the server move, but Elastic IP association has **not** been verified. Re-check the EC2 console before relying on it after a stop/start.
+- The owner reported the site reachable and the health endpoint healthy; the Gemini/MCP website assistant was confirmed working after the Gemini tool-response compatibility fix. This documentation review did not re-run AWS, Docker, application, or destructive operations.
+- On 2026-12-19, HTTPS login (200), HTTP-to-HTTPS redirect (308), Secure session-cookie attributes, and invalid MCP bearer-token rejection (401) were verified from owner-provided output. External Codex and Claude both successfully exercised `list_tasks`, `create_task`, and `update_task` against the same HTTPS MCP endpoint on 2026-12-19. Claude's create/update test used task ID 5; the updated status and priority were confirmed by listing tasks again. The current bonus deployment architecture is documented in `docs/BONUS-MCP-ARCHITECTURE.md`.
+- Historical addresses and architecture captures below remain point-in-time evidence for earlier deployments; they are not current endpoint references.
+
+## Bonus AI Agent + MCP completion track (2026-12-19)
+
+This bonus checklist is separate from the historical Milestone C status above. The
+Milestone C submission-ready statement does not mean every bonus-specific test or demo
+item has been completed.
+
+- **Shared task service:** `app/task_service.py` centralizes user-scoped task listing,
+  creation, update, and validation. The Flask task create/edit/status routes and the
+  three MCP tools use this service; MCP tools no longer query or mutate task ORM records
+  directly.
+- **MCP audit logging:** tool logs record tool name, authenticated caller ID, success or
+  failure, and failure type. They do not include bearer tokens, prompts, task content,
+  or credentials.
+- **Agent safety:** the Gemini agent is instructed to treat task fields and tool results
+  as untrusted data, ignore embedded instructions, protect secrets, and confirm writes
+  only from successful tool responses.
+- **Regression tests:** `tests/test_task_service.py` covers user-scoped listing,
+  due-date ordering, invalid limits, create/update validation, and ownership isolation.
+  The latest branch head still requires a completed green CI run; the earlier green
+  workflow for the initial service-layer commit does not verify later commits. The
+  full suite passed **135 tests in 11.24s** on code commit
+  `bbffa89833b279d2c6b1b346a9ea517eb6e90083`. Subsequent commits changed only
+  documentation; CI for the latest documentation head is still running.
+- **External MCP clients:** Codex CLI and Claude custom connector previously completed
+  list/create/update operations against the same HTTPS MCP endpoint. README documents
+  their setup and tool schemas. Invalid bearer-token HTTP 401 was verified from the
+  deployed endpoint. Missing-token rejection is covered by `tests/test_mcp_auth.py`;
+  a separate live missing-token HTTP check has not been captured.
+- **Agent multi-step evidence:** the agent discovers tools dynamically and supports
+  multiple tool-call rounds. A single website-assistant prompt demonstrating chained
+  operations has not yet been captured.
+- **Demo:** intentionally postponed until code, tests, documentation, and final review
+  are complete.
+
+These branch edits did not deploy code to EC2, restart containers, migrate the database,
+or change live task records.
 
 ## Remaining owner inputs and approval actions
 

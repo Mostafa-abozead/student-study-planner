@@ -8,7 +8,9 @@ S3 operations are intentionally limited to PutObject and GetObject (plus local
 presigned GET URL generation). The application never calls S3 deletion APIs.
 """
 
+import io
 import os
+import zipfile
 from dataclasses import dataclass
 
 import boto3
@@ -23,10 +25,10 @@ MAX_PRESIGN_EXPIRES_SECONDS = 604_800
 MAX_FILENAME_LENGTH = 255
 MULTIPART_OVERHEAD_BYTES = 65_536
 
-# Explicit server-side file-type policy. Validation checks only the sanitized
-# filename extension and the client-declared multipart MIME type; it does not
-# inspect file bytes or magic numbers. Extensions are matched case-insensitively
-# (lowercased) against this fixed allowlist:
+# Explicit server-side file-type policy. Validation checks the sanitized
+# filename extension, declared MIME type, byte length, and basic file signature
+# before accepting an upload. Extensions are matched case-insensitively against
+# this fixed allowlist:
 #   .pdf  -> application/pdf
 #   .doc  -> application/msword
 #   .docx -> application/vnd.openxmlformats-officedocument.wordprocessingml.document
@@ -148,9 +150,8 @@ def attachment_request_limit(configured_max_upload_bytes):
 def validate_attachment_upload(file_storage, max_upload_bytes):
     """Validate an uploaded file and return its bytes and safe metadata.
 
-    Validation uses only the sanitized filename extension, the client-declared
-    multipart MIME type, and actual byte length. File contents are not inspected
-    for magic bytes or verified against the declared type.
+    Validation checks the sanitized extension, declared MIME type, byte length,
+    and a basic signature appropriate to the supported format.
     """
     if file_storage is None or not file_storage.filename:
         raise AttachmentValidationError("Choose a file to upload.")
@@ -195,6 +196,11 @@ def validate_attachment_upload(file_storage, max_upload_bytes):
     if len(data) > max_upload_bytes:
         raise AttachmentValidationError(
             f"Attachment must be {max_upload_bytes} bytes or smaller."
+        )
+
+    if not _matches_file_signature(extension, data):
+        raise AttachmentValidationError(
+            "The file contents do not match the selected file type."
         )
 
     return data, filename, content_type
@@ -308,3 +314,27 @@ def _positive_int(value, name, default):
     if parsed <= 0:
         raise S3ConfigurationError(f"{name} must be a positive integer.")
     return parsed
+
+
+
+def _matches_file_signature(extension, data):
+    """Check basic file signatures without extracting archive contents."""
+    if extension == ".pdf":
+        return data[:1024].lstrip().startswith(b"%PDF-")
+    if extension == ".png":
+        return data.startswith(bytes.fromhex("89504e470d0a1a0a"))
+    if extension in {".jpg", ".jpeg"}:
+        return data.startswith(bytes.fromhex("ffd8ff"))
+    if extension in {".doc", ".ppt", ".xls"}:
+        return data.startswith(bytes.fromhex("d0cf11e0a1b11ae1"))
+    if extension in {".docx", ".pptx", ".xlsx", ".odt", ".ods", ".odp"}:
+        return zipfile.is_zipfile(io.BytesIO(data))
+    if extension == ".rtf":
+        return data.lstrip(bytes.fromhex("efbbbf00") + b"\t\r\n ").startswith(b"{\\rtf")
+    if extension in {".txt", ".csv"}:
+        try:
+            data.decode("utf-8-sig")
+            return True
+        except UnicodeDecodeError:
+            return False
+    return False

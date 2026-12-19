@@ -22,6 +22,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       APP_DB_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       APP_DB_NAME: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
