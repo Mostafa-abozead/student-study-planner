@@ -8,7 +8,9 @@ S3 operations are intentionally limited to PutObject and GetObject (plus local
 presigned GET URL generation). The application never calls S3 deletion APIs.
 """
 
+import io
 import os
+import zipfile
 from dataclasses import dataclass
 
 import boto3
@@ -320,15 +322,15 @@ def _matches_file_signature(extension, data):
     if extension == ".pdf":
         return data[:1024].lstrip().startswith(b"%PDF-")
     if extension == ".png":
-        return data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+        return data.startswith(bytes.fromhex("89504e470d0a1a0a"))
     if extension in {".jpg", ".jpeg"}:
-        return data.startswith(b"\\xff\\xd8\\xff")
+        return data.startswith(bytes.fromhex("ffd8ff"))
     if extension in {".doc", ".ppt", ".xls"}:
-        return data.startswith(b"\\xd0\\xcf\\x11\\xe0\\xa1\\xb1\\x1a\\xe1")
+        return data.startswith(bytes.fromhex("d0cf11e0a1b11ae1"))
     if extension in {".docx", ".pptx", ".xlsx", ".odt", ".ods", ".odp"}:
         return zipfile.is_zipfile(io.BytesIO(data))
     if extension == ".rtf":
-        return data.lstrip(b"\\xef\\xbb\\xbf\\x00\\t\\r\\n ").startswith(b"{\\\\rtf")
+        return data.lstrip(bytes.fromhex("efbbbf00") + b"\t\r\n ").startswith(b"{\\rtf")
     if extension in {".txt", ".csv"}:
         try:
             data.decode("utf-8-sig")
