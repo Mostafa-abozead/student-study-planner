@@ -35,6 +35,19 @@ def _tool_result_payload(tool_result):
     return payload
 
 
+def _function_response_content(name, response):
+    """Gemini expects function responses in a user-role content message."""
+    return types.Content(
+        role="user",
+        parts=[
+            types.Part.from_function_response(
+                name=name,
+                response=response,
+            )
+        ],
+    )
+
+
 async def run_agent(prompt, token, server_url, api_key, model="gemini-3.8-flash"):
     """Discover MCP tools at runtime and let Gemini choose and call them."""
     if not all((prompt, token, server_url, api_key)):
@@ -101,17 +114,7 @@ async def run_agent(prompt, token, server_url, api_key, model="gemini-3.8-flash"
                             except Exception as error:
                                 result_payload = {"error": str(error)}
 
-                        contents.append(
-                            types.Content(
-                                role="tool",
-                                parts=[
-                                    types.Part.from_function_response(
-                                        name=name,
-                                        response=result_payload,
-                                    )
-                                ],
-                            )
-                        )
+                        contents.append(_function_response_content(name, result_payload))
 
                 return "I reached the tool-call limit. Please narrow the request."
     finally:
