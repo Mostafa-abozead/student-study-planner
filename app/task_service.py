@@ -18,7 +18,7 @@ class TaskNotFoundError(ValueError):
 
 def list_tasks_for_user(user_id, limit=20):
     """Return tasks belonging to one user, ordered by due date and ID."""
-    if not isinstance(limit, int) or not 1 <= limit <= 100:
+    if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100.")
 
     statement = (
