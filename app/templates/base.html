@@ -27,6 +27,8 @@
           {% endif %}
           {% if current_user.is_authenticated %}<a class="nav-link {% if request.endpoint == 'tasks.list_tasks' %}active{% endif %}"
              href="{{ url_for('tasks.list_tasks') }}">My tasks</a>
+          <a class="nav-link {% if request.endpoint == 'tasks.assistant_page' %}active{% endif %}"
+             href="{{ url_for('tasks.assistant_page') }}">AI Assistant</a>
           <a class="button small" href="{{ url_for('tasks.new_task') }}">+ New task</a>{% endif %}
         </nav>
       </div>
