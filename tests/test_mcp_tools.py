@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 import pytest
 from app.models import MCPAccessToken, Task, User, db
 from mcp_server.auth import authenticated_user_id
@@ -79,7 +79,12 @@ def test_token_digest_is_not_plaintext(app, client):
     with app.app_context():
         user = User.query.filter_by(email="test-student@example.com").first()
         digest = hashlib.sha256(b"sample-token").hexdigest()
-        record = MCPAccessToken(user_id=user.id, token_hash=digest, name="test")
+        record = MCPAccessToken(
+            user_id=user.id,
+            token_hash=digest,
+            name="test",
+            expires_at=datetime.now(timezone.utc) + timedelta(days=1),
+        )
         db.session.add(record)
         db.session.commit()
         assert record.token_hash != "sample-token"

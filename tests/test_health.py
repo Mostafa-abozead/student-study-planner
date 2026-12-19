@@ -32,6 +32,7 @@ def test_health_reports_missing_schema_as_unhealthy():
     app = create_app(
         {
             "TESTING": True,
+            "SECRET_KEY": "test-only-secret",
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "SQLALCHEMY_ENGINE_OPTIONS": {
                 "connect_args": {"check_same_thread": False},
