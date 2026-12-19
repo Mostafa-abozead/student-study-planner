@@ -1,12 +1,20 @@
 # Student Study Planner — Project Status
 
-**Status date:** 2026-12-18
+**Status date:** 2026-12-19
 
 **Current phase:** Milestone C — on 2026-12-18, the owner confirmed that all six members reviewed and approved the roster/shared-contribution summary, confirmed live-demonstration participation, and acknowledged team responsibility for submitted work and AI-assisted content. Shared focus areas remain organizational labels, not exclusive ownership claims or invented daily task records. PR #1 was merged into `main`, and the report PDF was regenerated from the current Markdown by GitHub Actions. **Submission readiness: READY FOR SUBMISSION**, provided the rubric does not separately require per-member AI-use attribution/OpenCode model details or tested-cleanup evidence. Cleanup remains approval-gated and NOT TESTED in attached records.
 
 **Owner confirmation (recorded 2026-12-17):** The project owner explicitly confirmed that all AWS-related tests and operations required for the project have already been successfully performed and does not want them repeated. Verification basis recorded for those items: **"Owner-confirmed successful execution; not independently re-executed during documentation closure."** The confirmation does not fabricate missing outputs, establish destructive cleanup execution, or constitute written instructor acceptance/waiver.
 
 **Authoritative entry points:** [README](README.md), [final report Markdown](submission/milestone-c/report/Milestone-C-Report.md) / [PDF](submission/milestone-c/report/Milestone-C-Report.pdf), [evidence index](submission/milestone-c/evidence-index.md), [T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md), and [submission checklist](submission/milestone-c/final/SUBMISSION-CHECKLIST.md).
+
+## Current bonus-branch deployment (2026-12-19)
+
+- **Branch:** `bonus/ai-agent-mcp` (the deployment with student accounts and the Gemini/MCP website assistant; do not confuse this with the historical Milestone C `main`-branch baseline below).
+- **Last owner-confirmed public IPv4:** `50.19.125.251` — [application](http://50.19.125.251/tasks), [AI Assistant](http://50.19.125.251/assistant), [health check](http://50.19.125.251/health).
+- The address was confirmed by the owner after the server move, but Elastic IP association has **not** been verified. Re-check the EC2 console before relying on it after a stop/start.
+- The owner reported the site reachable and the health endpoint healthy; the Gemini/MCP website assistant was confirmed working after the Gemini tool-response compatibility fix. This documentation review did not re-run AWS, Docker, application, or destructive operations.
+- Historical addresses and architecture captures below remain point-in-time evidence for earlier deployments; they are not current endpoint references.
 
 ## Remaining owner inputs and approval actions
 
