@@ -17,6 +17,39 @@
 - On 2026-12-19, HTTPS login (200), HTTP-to-HTTPS redirect (308), Secure session-cookie attributes, and invalid MCP bearer-token rejection (401) were verified from owner-provided output. External Codex and Claude both successfully exercised `list_tasks`, `create_task`, and `update_task` against the same HTTPS MCP endpoint on 2026-12-19. Claude's create/update test used task ID 5; the updated status and priority were confirmed by listing tasks again. The current bonus deployment architecture is documented in `docs/BONUS-MCP-ARCHITECTURE.md`.
 - Historical addresses and architecture captures below remain point-in-time evidence for earlier deployments; they are not current endpoint references.
 
+## Bonus AI Agent + MCP completion track (2026-12-19)
+
+This bonus checklist is separate from the historical Milestone C status above. The
+Milestone C submission-ready statement does not mean every bonus-specific test or demo
+item has been completed.
+
+- **Shared task service:** `app/task_service.py` centralizes user-scoped task listing,
+  creation, update, and validation. The Flask task create/edit/status routes and the
+  three MCP tools use this service; MCP tools no longer query or mutate task ORM records
+  directly.
+- **MCP audit logging:** tool logs record tool name, authenticated caller ID, success or
+  failure, and failure type. They do not include bearer tokens, prompts, task content,
+  or credentials.
+- **Agent safety:** the Gemini agent is instructed to treat task fields and tool results
+  as untrusted data, ignore embedded instructions, protect secrets, and confirm writes
+  only from successful tool responses.
+- **Regression tests:** `tests/test_task_service.py` covers user-scoped listing,
+  due-date ordering, invalid limits, create/update validation, and ownership isolation.
+  The latest branch head still requires a completed green CI run; the earlier green
+  workflow for the initial service-layer commit does not verify later commits.
+- **External MCP clients:** Codex CLI and Claude custom connector previously completed
+  list/create/update operations against the same HTTPS MCP endpoint. README documents
+  their setup and tool schemas. Invalid bearer-token HTTP 401 was verified; a separate
+  missing-token check should still be recorded.
+- **Agent multi-step evidence:** the agent discovers tools dynamically and supports
+  multiple tool-call rounds. A single website-assistant prompt demonstrating chained
+  operations has not yet been captured.
+- **Demo:** intentionally postponed until code, tests, documentation, and final review
+  are complete.
+
+These branch edits did not deploy code to EC2, restart containers, migrate the database,
+or change live task records.
+
 ## Remaining owner inputs and approval actions
 
 1. **Team contribution log:** `submission/milestone-c/CONTRIBUTIONS.md` records the shared collaboration period (10–18 December 2026) and six collaborative focus areas. The owner confirmed on 2026-12-18 that all six members reviewed and approved the names/spellings and shared-work description and confirmed live-demo participation. Individual daily tasks, commit authorship, and per-person evidence are not invented.
