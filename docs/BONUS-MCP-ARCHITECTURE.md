@@ -15,6 +15,7 @@ flowchart TB
     Caddy[Caddy reverse proxy\nHTTP to HTTPS redirect\nLet's Encrypt certificate]
     Web[Flask + Gunicorn web service\nLogin / task UI / Gemini assistant]
     MCP[MCP service\nStreamable HTTP\nBearer-token authentication]
+    Service[Shared Task Service Layer\nValidation + ownership checks]
     DB[(PostgreSQL)]
     EBS[(Attached EBS data volume)]
 
@@ -25,8 +26,9 @@ flowchart TB
     Caddy -->|/ and web routes| Web
     Caddy -->|/mcp| MCP
     Web -->|temporary user-scoped MCP token| MCP
-    Web -->|SQLAlchemy| DB
-    MCP -->|SQLAlchemy| DB
+    Web -->|task create / edit / status| Service
+    MCP -->|list / create / update tools| Service
+    Service -->|SQLAlchemy| DB
     DB -->|persistent data directory| EBS
 ```
 
