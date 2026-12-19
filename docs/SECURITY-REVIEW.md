@@ -12,21 +12,15 @@ The following items remain before the deployment should be described as producti
 
 ## Findings
 
-### SEC-01 — Public application is served over plain HTTP
+### SEC-01 — Public application transport security
 
-**Severity: High**
+**Severity: High — RESOLVED for the current public hostname**
 
-The EC2 Compose override publishes the web container on host port 80, and the deployment URL is HTTP. There is no TLS termination or HTTPS configuration in the reviewed Compose files. The application sets `SESSION_COOKIE_SECURE` from an environment variable, while the base Compose file defaults it to `false`.
+The bonus deployment now uses `studyplanner-ai.duckdns.org` with Caddy as the public TLS reverse proxy. Caddy routes normal web requests to the Flask/Gunicorn service and `/mcp` to the internal MCP service, and redirects HTTP to HTTPS. The owner verified HTTPS login (HTTP 200), HTTP redirect (HTTP 308), and a session cookie carrying `Secure`, `HttpOnly`, and `SameSite=Lax` on 2026-12-19.
 
-**Risk:** Login/session cookies and application traffic are not protected by transport encryption when accessed over plain HTTP. The actual value in the server's private environment file was not inspected during this review.
+**Residual considerations:** The hostname currently points to the replacement EC2 public IPv4 address; Elastic IP association has not been confirmed. HSTS was not verified and is not claimed as enabled. The private server `.env` was not read during this review.
 
-**Recommended remediation:**
-1. Configure HTTPS using a domain and a TLS reverse proxy/load balancer with certificate renewal.
-2. Redirect HTTP to HTTPS.
-3. Set `SESSION_COOKIE_SECURE=true` only after HTTPS is working end-to-end.
-4. Consider HSTS after HTTPS is confirmed and all relevant subdomains are ready.
-
-**Status:** Open; requires deployment/domain configuration and owner approval. No AWS changes were made.
+**Status:** Resolved for the verified hostname and request path as of 2026-12-19. Recheck after DNS/IP or reverse-proxy changes.
 
 ### SEC-02 — No application-level rate limit for AI requests
 
@@ -86,15 +80,14 @@ On 2026-12-19, the project owner ran the full test suite on the EC2 deployment:
 - `GET /health`: **HTTP 200**, database reported connected.
 - Docker Compose status: PostgreSQL healthy, web healthy, MCP running.
 
-The owner subsequently pulled the attachment-validation fixes, rebuilt the web image, and ran the full suite: **121 passed in 22.24s**. The owner also confirmed `web` and `db` healthy, MCP running, and `GET /health` returning HTTP 200 with the database connected. Five dedicated rate-limit tests were added after this 121-test run and still need to be executed on the deployment. These results do not prove the absence of vulnerabilities or replace HTTPS or live AWS permission testing.
+The owner subsequently pulled the attachment-validation fixes, rebuilt the web image, and ran the full suite: **121 passed in 22.24s**. A later project test run was reported as **126 passed** after the additional security/rate-limit tests were included. The owner also confirmed `web` and `db` healthy, MCP running, and `GET /health` returning HTTP 200 with the database connected. On 2026-12-19, the owner additionally verified HTTPS login, HTTP-to-HTTPS redirect, Secure session-cookie attributes, and rejection of an invalid MCP bearer token with HTTP 401. External Codex successfully exercised `list_tasks`, `create_task`, and `update_task`. These results do not prove the absence of vulnerabilities or replace penetration testing or independent live AWS permission testing.
 
 ## Recommended order before final submission
 
-1. Enable HTTPS and then set the session cookie's Secure flag.
-2. Run the newly added rate-limit tests and the full test suite on the deployment.
-3. Configure HTTPS, then enable the Secure session-cookie flag.
-4. Recheck AWS security-group rules, instance role permissions, S3 Block Public Access, and backup/restore evidence in the AWS console without exposing credentials.
+1. Keep the HTTPS certificate, DNS target, HTTP redirect, and Secure session-cookie behavior under observation after infrastructure changes.
+2. Recheck AWS security-group rules, instance role permissions, S3 Block Public Access, and backup/restore evidence in the AWS console without exposing credentials.
+3. Consider HSTS only after confirming all relevant hostnames and subdomains are HTTPS-ready.
 
 ## Review limitations
 
-No production secrets or `.env` contents were read. No AWS resources, volumes, databases, or running containers were modified by this review. The current public HTTP deployment was not changed, to avoid disrupting the working demo. The review did not perform external penetration testing, dependency vulnerability scanning, or independent live AWS permission checks.
+No production secrets or `.env` contents were read. No AWS resources, volumes, databases, or running containers were modified by this review. The current deployment configuration was not changed during this documentation review, to avoid disrupting the working demo. HTTPS and the invalid-token response were verified using owner-provided command output. The review did not perform external penetration testing, dependency vulnerability scanning, or independent live AWS permission checks.
