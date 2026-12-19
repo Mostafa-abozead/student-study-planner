@@ -248,7 +248,6 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 - **Current AI Assistant:** [http://50.19.125.251/assistant](http://50.19.125.251/assistant)
 - **Historical Milestone B deployment:** `http://3.218.105.179` (retained only in historical evidence; not the current server)
 - [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
-- [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
 - [Milestone C T1–T8 test records](submission/milestone-c/report/T1-T8-test-records.md)
 - [Milestone C evidence index](submission/milestone-c/evidence-index.md)
