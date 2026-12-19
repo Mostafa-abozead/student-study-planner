@@ -55,7 +55,7 @@ def test_mcp_list_tasks_returns_only_authenticated_students_tasks(
     assert all(task["title"] != "Student B private task" for task in tasks)
 
 
-def test_mcp_update_task_rejects_another_students_task(app):
+def test_mcp_update_task_rejects_another_students_task(app, client):
     other_user_id = _create_second_student(app)
 
     with app.app_context():
