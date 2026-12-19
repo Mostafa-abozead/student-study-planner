@@ -31,6 +31,7 @@ from .storage import (
     validate_attachment_upload,
 )
 from .validation import validate_task_form
+from .task_service import create_task_for_user, update_task_for_user
 
 bp = Blueprint("tasks", __name__)
 
@@ -121,10 +122,8 @@ def create_task():
             "tasks/form.html", values=values, errors=errors, task=None
         ), 400
 
-    task = Task(**values, user_id=current_user.id)
-    db.session.add(task)
     try:
-        db.session.commit()
+        task = create_task_for_user(current_user.id, request.form)
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception("Failed to create task")
@@ -360,11 +359,8 @@ def edit_task(task_id):
             "tasks/form.html", values=values, errors=errors, task=task
         ), 400
 
-    for field, value in values.items():
-        setattr(task, field, value)
-
     try:
-        db.session.commit()
+        task = update_task_for_user(current_user.id, task_id, request.form)
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception("Failed to update task %s", task_id)
@@ -383,9 +379,8 @@ def update_status(task_id):
             "tasks/detail.html", task=task, status_error=STATUS_FORM_ERROR
         ), 400
 
-    task.status = status
     try:
-        db.session.commit()
+        update_task_for_user(current_user.id, task_id, {"status": status})
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception("Failed to update status for task %s", task_id)
