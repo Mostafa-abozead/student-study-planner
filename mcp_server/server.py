@@ -52,10 +52,19 @@ def _task_dict(task):
 def list_tasks(limit: int = 20) -> list[dict]:
     """List the authenticated student's tasks, ordered by due date."""
     user_id = _user_id()
-    with _get_flask_app().app_context():
-        tasks = list_tasks_for_user(user_id, limit=limit)
+    try:
+        with _get_flask_app().app_context():
+            tasks = list_tasks_for_user(user_id, limit=limit)
+            result = [_task_dict(task) for task in tasks]
         logger.info("MCP tool=list_tasks caller_id=%s status=success", user_id)
-        return [_task_dict(task) for task in tasks]
+        return result
+    except Exception as error:
+        logger.warning(
+            "MCP tool=list_tasks caller_id=%s status=failure error_type=%s",
+            user_id,
+            type(error).__name__,
+        )
+        raise
 
 
 @mcp.tool()
@@ -77,10 +86,19 @@ def create_task(
         "priority": priority,
         "status": status,
     }
-    with _get_flask_app().app_context():
-        task = create_task_for_user(user_id, payload)
+    try:
+        with _get_flask_app().app_context():
+            task = create_task_for_user(user_id, payload)
+            result = _task_dict(task)
         logger.info("MCP tool=create_task caller_id=%s status=success", user_id)
-        return _task_dict(task)
+        return result
+    except Exception as error:
+        logger.warning(
+            "MCP tool=create_task caller_id=%s status=failure error_type=%s",
+            user_id,
+            type(error).__name__,
+        )
+        raise
 
 
 @mcp.tool()
@@ -103,10 +121,19 @@ def update_task(
         "priority": priority,
         "status": status,
     }
-    with _get_flask_app().app_context():
-        task = update_task_for_user(user_id, task_id, changes)
+    try:
+        with _get_flask_app().app_context():
+            task = update_task_for_user(user_id, task_id, changes)
+            result = _task_dict(task)
         logger.info("MCP tool=update_task caller_id=%s status=success", user_id)
-        return _task_dict(task)
+        return result
+    except Exception as error:
+        logger.warning(
+            "MCP tool=update_task caller_id=%s status=failure error_type=%s",
+            user_id,
+            type(error).__name__,
+        )
+        raise
 
 
 def create_asgi_app():
