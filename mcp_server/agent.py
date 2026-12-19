@@ -29,7 +29,7 @@ def _tool_result_payload(tool_result):
         item.text if hasattr(item, "text") else str(item)
         for item in (tool_result.content or [])
     ]
-    payload = {"result": "\\n".join(content)}
+    payload = {"result": "\n".join(content)}
     if getattr(tool_result, "isError", False):
         payload["error"] = True
     return payload
