@@ -35,7 +35,7 @@ flowchart TB
 - **Website:** browser → `https://studyplanner-ai.duckdns.org` → Caddy → Flask/Gunicorn.
 - **Website AI assistant:** authenticated browser request → Flask `POST /api/assistant/chat` → Gemini; the backend creates a temporary user-scoped MCP token and invokes MCP tools without exposing that token to browser JavaScript.
 - **External MCP clients:** Codex and Claude → `https://studyplanner-ai.duckdns.org/mcp` → Caddy → MCP service. Each client supplies a bearer token through its own secret/environment configuration.
-- **MCP tools:** `list_tasks`, `create_task`, and `update_task`. The MCP service derives the student identity from the validated token and scopes database operations to that user.
+- **MCP tools:** `list_tasks`, `create_task`, and `update_task`. The MCP service derives the student identity from the validated token and calls the shared Task Service Layer. The web task-create/edit/status routes use the same service, which centralizes validation and user-scoped task ownership checks. MCP tools do not query or mutate ORM models directly.
 - **Persistence:** web and MCP share PostgreSQL on the private Compose network. PostgreSQL and MCP are not published as direct host ports; Caddy is the public entry point on ports 80/443. PostgreSQL data is mounted from the attached EBS data volume.
 
 ## Verified deployment behavior
