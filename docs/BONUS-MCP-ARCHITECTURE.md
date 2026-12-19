@@ -2,7 +2,7 @@
 
 **Branch:** `bonus/ai-agent-mcp`  
 **Deployment URL:** https://studyplanner-ai.duckdns.org  
-**Status:** Updated 2026-12-19 from owner-provided deployment and integration-test results. This is the bonus deployment view; the Milestone C AWS diagram remains a historical point-in-time record and is intentionally unchanged.
+**Status:** Updated 2026-12-19 from owner-provided deployment and integration-test results. The reverse-proxy configuration is tracked in the repository as `Caddyfile` and `compose.ec2.yaml`; Flask's trusted-proxy handling is opt-in through `TRUST_PROXY=true`. This is the bonus deployment view; the Milestone C AWS diagram remains a historical point-in-time record and is intentionally unchanged.
 
 ## Architecture
 
