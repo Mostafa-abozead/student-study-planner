@@ -11,7 +11,7 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import URL, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .models import MCPAccessToken, User, db
+from .models import MCPAccessToken, User, db\nfrom .rate_limit import consume_rate_limit
 from .storage import attachment_request_limit
 
 
@@ -88,6 +88,35 @@ def create_app(test_config=None):
         request.max_content_length = attachment_request_limit(
             app.config.get("S3_MAX_UPLOAD_BYTES")
         )
+
+
+    @app.before_request
+    def enforce_shared_rate_limits():
+        endpoint = request.endpoint
+        if request.method != "POST":
+            return None
+
+        if endpoint in {"auth.login", "auth.signup"}:
+            scope = "login" if endpoint == "auth.login" else "signup"
+            limit, window = (10, 900) if scope == "login" else (5, 3600)
+            identity = request.remote_addr or "unknown"
+            if not consume_rate_limit(scope, identity, limit, window):
+                return ("Too many attempts. Please try again later.", 429)
+
+        if endpoint == "tasks.assistant_chat":
+            user_id = getattr(request, "_rate_limit_user_id", None)
+            if user_id is None:
+                from flask_login import current_user
+                if not current_user.is_authenticated:
+                    return ("Authentication required.", 401)
+                user_id = current_user.id
+            if not consume_rate_limit("assistant-minute", user_id, 10, 60):
+                from flask import jsonify
+                return jsonify(error="Too many AI requests. Please wait a minute."), 429
+            if not consume_rate_limit("assistant-daily", user_id, 100, 86400):
+                from flask import jsonify
+                return jsonify(error="Daily AI request limit reached. Try again tomorrow."), 429
+        return None
 
     @app.cli.command("init-db")
     def init_db_command():
