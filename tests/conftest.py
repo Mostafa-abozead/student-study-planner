@@ -2,7 +2,8 @@ import pytest
 from sqlalchemy.pool import StaticPool
 
 from app import create_app
-from app.models import Task, db
+from app.models import Task, User, db
+
 
 
 @pytest.fixture
@@ -15,6 +16,8 @@ def app():
     test_app = create_app(
         {
             "TESTING": True,
+            "SECRET_KEY": "test-only-secret",
+            "WTF_CSRF_ENABLED": False,
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "SQLALCHEMY_ENGINE_OPTIONS": {
                 "connect_args": {"check_same_thread": False},
@@ -32,7 +35,17 @@ def app():
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    test_client = app.test_client()
+    with app.app_context():
+        user = User(email="test-student@example.com")
+        user.set_password("test-password-123")
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+    with test_client.session_transaction() as session:
+        session["_user_id"] = str(user_id)
+        session["_fresh"] = True
+    return test_client
 
 
 def task_payload(**overrides):
