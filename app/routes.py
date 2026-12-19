@@ -1,3 +1,4 @@
+from flask_login import current_user, login_required
 from flask import (
     Blueprint,
     abort,
@@ -27,6 +28,23 @@ from .validation import validate_task_form
 
 bp = Blueprint("tasks", __name__)
 
+
+def get_owned_task(task_id):
+    task = db.session.execute(
+        select(Task).where(Task.id == task_id, Task.user_id == current_user.id)
+    ).scalar_one_or_none()
+    if task is None:
+        abort(404)
+    return task
+
+
+@bp.before_request
+def require_student_login():
+    if request.endpoint == "tasks.health":
+        return None
+    if not current_user.is_authenticated:
+        return redirect(url_for("auth.login", next=request.url))
+
 STATUS_FORM_ERROR = "Choose a valid status."
 
 
@@ -47,7 +65,7 @@ def list_tasks():
     if priority not in PRIORITIES:
         priority = ""
 
-    statement = select(Task)
+    statement = select(Task).where(Task.user_id == current_user.id)
     if course:
         statement = statement.where(Task.course == course)
     if status:
@@ -59,11 +77,11 @@ def list_tasks():
         statement.order_by(Task.due_date.asc(), Task.id.asc())
     ).scalars().all()
     courses = db.session.execute(
-        select(Task.course).distinct().order_by(Task.course.asc())
+        select(Task.course).where(Task.user_id == current_user.id).distinct().order_by(Task.course.asc())
     ).scalars().all()
     counts = dict(
         db.session.execute(
-            select(Task.status, func.count(Task.id)).group_by(Task.status)
+            select(Task.status, func.count(Task.id)).where(Task.user_id == current_user.id).group_by(Task.status)
         ).all()
     )
     stats = {
@@ -97,7 +115,7 @@ def create_task():
             "tasks/form.html", values=values, errors=errors, task=None
         ), 400
 
-    task = Task(**values)
+    task = Task(**values, user_id=current_user.id)
     db.session.add(task)
     try:
         db.session.commit()
@@ -116,7 +134,7 @@ def create_task():
 
 @bp.get("/tasks/<int:task_id>")
 def task_detail(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     return render_template(
         "tasks/detail.html",
         task=task,
