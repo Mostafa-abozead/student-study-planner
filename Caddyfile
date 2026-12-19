@@ -1,0 +1,6 @@
+studyplanner-ai.duckdns.org {
+    @mcp path /mcp*
+    reverse_proxy @mcp mcp:8001
+
+    reverse_proxy web:8000
+}
