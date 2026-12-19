@@ -8,7 +8,7 @@
 
 The application has useful foundational controls: authenticated task routes, per-user task scoping in both Flask and MCP, CSRF protection, hashed/revocable MCP tokens, server-side task validation, and an unpublished PostgreSQL/MCP service port in the EC2 Compose configuration.
 
-The following items remain before the deployment should be described as production-hardened.
+The HTTPS transport issue is resolved for the verified hostname. Remaining security limits include the absence of independent penetration testing, no malware scanning for attachments, and no independent live AWS permission audit.
 
 ## Findings
 
@@ -44,7 +44,7 @@ Attachment validation checks sanitized filename extension, client-declared MIME 
 
 **Recommended remediation:** Verify file signatures for supported formats, consider malware scanning/quarantine where appropriate, and keep downloads as attachments with safe content-disposition and content-type headers. Preserve the current size limit and private-bucket controls.
 
-**Status:** Implemented in the current branch with basic signature checks for supported formats. This is format validation, not malware scanning; deployment verification still required.
+**Status:** Implemented with basic signature checks for supported formats; the owner-reported 126-test suite passed after the validation changes. This is format validation, not malware scanning.
 
 ### SEC-04 — Login and signup have no visible throttling
 
@@ -56,7 +56,7 @@ The reviewed login and signup routes do not implement account/IP throttling or p
 
 **Recommended remediation:** Add a shared rate limiter for login/signup, generic authentication errors, monitoring, and an appropriate recovery process. Avoid permanent account lockouts that could be abused to deny service.
 
-**Status:** Implemented together with SEC-02 using shared per-IP counters; deployment verification still required.
+**Status:** Implemented together with SEC-02 using shared per-IP counters; the owner-reported 126-test suite includes the added rate-limit tests.
 
 ## Controls confirmed in source
 
