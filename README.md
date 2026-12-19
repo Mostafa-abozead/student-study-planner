@@ -318,7 +318,7 @@ Never put a token in Git, source code, screenshots, or chat messages.
 
 ### Run locally
 
-1. Add an OpenAI API key to your untracked local `.env` as `OPENAI_API_KEY`.
+1. Add a Google Gemini API key to your untracked local `.env` as `GEMINI_API_KEY`.
 2. Rebuild and start services: `docker compose up -d --build`.
 3. Create a token for an existing student:
    `docker compose exec web flask --app run create-mcp-token --email student@example.com`.
@@ -329,7 +329,7 @@ Never put a token in Git, source code, screenshots, or chat messages.
 The agent connects to the MCP service over Streamable HTTP, calls `list_tools()` at runtime, converts
 the discovered MCP schemas into model tools, and executes model-selected tool
 calls through the MCP client. The provider/model are configurable with
-`OPENAI_API_KEY` and `OPENAI_MODEL`; the default model is `gpt-4o-mini`.
+`GEMINI_API_KEY` and `GEMINI_MODEL`; the default model is `gemini-3.8-flash`.
 The API key is optional for the web application and is needed only to run the
 AI-agent CLI.
 
