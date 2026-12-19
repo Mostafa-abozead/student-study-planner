@@ -60,6 +60,7 @@
       <h2>Update status</h2>
       <p class="muted">Move this task through your workflow without editing the other fields.</p>
       <form class="status-form" method="post" action="{{ url_for('tasks.update_status', task_id=task.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="status">Status</label>
         <select id="status" name="status" required>
           {% for status in ["To Do", "In Progress", "Completed"] %}
@@ -102,6 +103,7 @@
       <form class="attachment-form" method="post"
             enctype="multipart/form-data"
             action="{{ url_for('tasks.upload_task_attachment', task_id=task.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field">
           <label for="attachment">Choose a file</label>
           <input id="attachment" name="attachment" type="file" required

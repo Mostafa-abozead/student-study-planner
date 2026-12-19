@@ -1,3 +1,4 @@
+from flask_login import current_user, login_required
 from flask import (
     Blueprint,
     abort,
@@ -27,6 +28,23 @@ from .validation import validate_task_form
 
 bp = Blueprint("tasks", __name__)
 
+
+def get_owned_task(task_id):
+    task = db.session.execute(
+        select(Task).where(Task.id == task_id, Task.user_id == current_user.id)
+    ).scalar_one_or_none()
+    if task is None:
+        abort(404)
+    return task
+
+
+@bp.before_request
+def require_student_login():
+    if request.endpoint == "tasks.health":
+        return None
+    if not current_user.is_authenticated:
+        return redirect(url_for("auth.login", next=request.url))
+
 STATUS_FORM_ERROR = "Choose a valid status."
 
 
@@ -47,7 +65,7 @@ def list_tasks():
     if priority not in PRIORITIES:
         priority = ""
 
-    statement = select(Task)
+    statement = select(Task).where(Task.user_id == current_user.id)
     if course:
         statement = statement.where(Task.course == course)
     if status:
@@ -59,11 +77,11 @@ def list_tasks():
         statement.order_by(Task.due_date.asc(), Task.id.asc())
     ).scalars().all()
     courses = db.session.execute(
-        select(Task.course).distinct().order_by(Task.course.asc())
+        select(Task.course).where(Task.user_id == current_user.id).distinct().order_by(Task.course.asc())
     ).scalars().all()
     counts = dict(
         db.session.execute(
-            select(Task.status, func.count(Task.id)).group_by(Task.status)
+            select(Task.status, func.count(Task.id)).where(Task.user_id == current_user.id).group_by(Task.status)
         ).all()
     )
     stats = {
@@ -97,7 +115,7 @@ def create_task():
             "tasks/form.html", values=values, errors=errors, task=None
         ), 400
 
-    task = Task(**values)
+    task = Task(**values, user_id=current_user.id)
     db.session.add(task)
     try:
         db.session.commit()
@@ -116,7 +134,7 @@ def create_task():
 
 @bp.get("/tasks/<int:task_id>")
 def task_detail(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     return render_template(
         "tasks/detail.html",
         task=task,
@@ -127,7 +145,7 @@ def task_detail(task_id):
 
 @bp.post("/tasks/<int:task_id>/attachments")
 def upload_task_attachment(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
 
     try:
         settings = load_s3_settings(current_app.config)
@@ -260,7 +278,7 @@ def upload_task_attachment(task_id):
 
 @bp.get("/tasks/<int:task_id>/attachment")
 def download_task_attachment(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     attachment = task.attachment
     if attachment is None:
         abort(404)
@@ -301,13 +319,13 @@ def download_task_attachment(task_id):
 
 @bp.get("/tasks/<int:task_id>/delete")
 def confirm_delete_task(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     return render_template("tasks/delete.html", task=task)
 
 
 @bp.post("/tasks/<int:task_id>/delete")
 def delete_task(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     db.session.delete(task)
     db.session.commit()
     return redirect(url_for("tasks.list_tasks"))
@@ -315,7 +333,7 @@ def delete_task(task_id):
 
 @bp.route("/tasks/<int:task_id>/edit", methods=["GET", "POST"])
 def edit_task(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
 
     if request.method == "GET":
         values = {
@@ -351,7 +369,7 @@ def edit_task(task_id):
 
 @bp.post("/tasks/<int:task_id>/status")
 def update_status(task_id):
-    task = db.get_or_404(Task, task_id)
+    task = get_owned_task(task_id)
     status = (request.form.get("status") or "").strip()
 
     if status not in STATUSES:

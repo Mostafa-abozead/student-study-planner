@@ -22,6 +22,7 @@
 
   <form class="task-form" method="post"
         action="{% if task %}{{ url_for('tasks.edit_task', task_id=task.id) }}{% else %}{{ url_for('tasks.create_task') }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <section class="form-section" aria-labelledby="task-info-heading">
       <h2 id="task-info-heading">Task information</h2>
       <p class="muted">A clear title and course make tasks easy to scan later.</p>

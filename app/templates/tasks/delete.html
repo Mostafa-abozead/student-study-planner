@@ -10,6 +10,7 @@
     <h1>Delete this task?</h1>
     <p class="confirmation-copy">You&#39;re about to permanently delete <strong>{{ task.title }}</strong> from <strong>{{ task.course }}</strong>. This action can&#39;t be undone.</p>
     <form method="post" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" class="confirmation-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="button danger" type="submit">Yes, delete task</button>
       <a class="button secondary" href="{{ url_for('tasks.task_detail', task_id=task.id) }}">Keep task</a>
     </form>

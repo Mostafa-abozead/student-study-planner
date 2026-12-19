@@ -18,9 +18,16 @@
           </span>
         </a>
         <nav aria-label="Main navigation">
-          <a class="nav-link {% if request.endpoint == 'tasks.list_tasks' %}active{% endif %}"
+          {% if current_user.is_authenticated %}
+            <span class="nav-link">{{ current_user.email }}</span>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button secondary small" type="submit">Log out</button></form>
+          {% else %}
+            <a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a>
+            <a class="button small" href="{{ url_for('auth.signup') }}">Sign up</a>
+          {% endif %}
+          {% if current_user.is_authenticated %}<a class="nav-link {% if request.endpoint == 'tasks.list_tasks' %}active{% endif %}"
              href="{{ url_for('tasks.list_tasks') }}">My tasks</a>
-          <a class="button small" href="{{ url_for('tasks.new_task') }}">+ New task</a>
+          <a class="button small" href="{{ url_for('tasks.new_task') }}">+ New task</a>{% endif %}
         </nav>
       </div>
     </header>
