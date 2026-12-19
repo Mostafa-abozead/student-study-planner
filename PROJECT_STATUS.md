@@ -39,8 +39,9 @@ item has been completed.
   workflow for the initial service-layer commit does not verify later commits.
 - **External MCP clients:** Codex CLI and Claude custom connector previously completed
   list/create/update operations against the same HTTPS MCP endpoint. README documents
-  their setup and tool schemas. Invalid bearer-token HTTP 401 was verified; a separate
-  missing-token check should still be recorded.
+  their setup and tool schemas. Invalid bearer-token HTTP 401 was verified from the
+  deployed endpoint. Missing-token rejection is covered by `tests/test_mcp_auth.py`;
+  a separate live missing-token HTTP check has not been captured.
 - **Agent multi-step evidence:** the agent discovers tools dynamically and supports
   multiple tool-call rounds. A single website-assistant prompt demonstrating chained
   operations has not yet been captured.
