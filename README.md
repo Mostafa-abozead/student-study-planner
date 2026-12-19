@@ -373,9 +373,9 @@ docker compose exec web flask --app run create-mcp-token --email student@example
 
 1. Open Claude Settings → Connectors → Add custom connector.
 2. Enter server URL: `https://studyplanner-ai.duckdns.org/mcp`.
-3. Choose API key authentication. Set the header to `Authorization` and the
-   value format to `Bearer <your token>` (the connector's API-key configuration
-   should add the Bearer prefix if its UI offers a separate Send as selector).
+3. Choose **API key** authentication. Set **Send as** to
+   `Authorization: Bearer`, then enter the token value in the API key field.
+   Do not add a second Bearer prefix if the connector adds it automatically.
 4. Save/connect, then confirm that Claude can discover the three MCP tools.
 
 **Token safety and revocation:** Treat each token like a password. Use one token per
@@ -384,6 +384,22 @@ corresponding token record when a client is no longer needed. The token ID is sh
 when the token is created; revocation uses
 `flask --app run revoke-mcp-token --token-id <id>`. Never put real tokens in
 `config.toml`, Git, screenshots, issue reports, or chat.
+
+### Troubleshooting
+
+- **HTTP 401 from `/mcp`:** the token is missing, invalid, expired, or revoked.
+  Create a new token for the intended student account and update only that client's
+  local secret configuration. Never send the token in a support message.
+- **The client cannot discover tools:** confirm the exact endpoint ends in
+  `/mcp`, uses HTTPS, and the connector is configured for Streamable HTTP with
+  `Authorization: Bearer` authentication.
+- **Website assistant returns an error:** confirm the server-side
+  `GEMINI_API_KEY` and internal `MCP_SERVER_URL` settings are configured. Do not
+  expose or paste either secret/configuration value.
+- **HTTP 429:** the shared application rate limit was reached. Wait for the
+  applicable time window to reset; do not repeatedly retry in a tight loop.
+- **A tool reports that a task was not found:** the MCP identity is scoped to the
+  token owner's account. Use a token belonging to the student who owns the task.
 
 ### Run locally
 
