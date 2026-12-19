@@ -76,7 +76,7 @@ Shared PostgreSQL-backed per-IP counters apply to authentication endpoints acros
 
 ## Verification evidence
 
-The shared Task Service Layer and its unit tests are part of the current bonus branch. The GitHub Actions run for the service-layer integration commit passed; subsequent agent-hardening, audit-log, and additional service-test commits require their own latest-commit workflow result before being described as fully verified.
+The shared Task Service Layer, MCP audit logging, agent instruction hardening, and regression tests are included in the current bonus branch. GitHub Actions completed the full suite successfully on code commit `bbffa89833b279d2c6b1b346a9ea517eb6e90083`: **135 passed in 11.24s**. Commits after that code commit changed documentation only; CI for the latest documentation head is still running.
 
 On 2026-12-19, the project owner ran the full test suite on the EC2 deployment:
 
