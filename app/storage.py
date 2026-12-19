@@ -148,9 +148,8 @@ def attachment_request_limit(configured_max_upload_bytes):
 def validate_attachment_upload(file_storage, max_upload_bytes):
     """Validate an uploaded file and return its bytes and safe metadata.
 
-    Validation uses only the sanitized filename extension, the client-declared
-    multipart MIME type, and actual byte length. File contents are not inspected
-    for magic bytes or verified against the declared type.
+    Validation checks the sanitized extension, declared MIME type, byte length,
+    and a basic signature appropriate to the supported format.
     """
     if file_storage is None or not file_storage.filename:
         raise AttachmentValidationError("Choose a file to upload.")
