@@ -36,7 +36,10 @@ item has been completed.
 - **Regression tests:** `tests/test_task_service.py` covers user-scoped listing,
   due-date ordering, invalid limits, create/update validation, and ownership isolation.
   The latest branch head still requires a completed green CI run; the earlier green
-  workflow for the initial service-layer commit does not verify later commits.
+  workflow for the initial service-layer commit does not verify later commits. The
+  full suite passed **135 tests in 11.24s** on code commit
+  `bbffa89833b279d2c6b1b346a9ea517eb6e90083`. Subsequent commits changed only
+  documentation; CI for the latest documentation head is still running.
 - **External MCP clients:** Codex CLI and Claude custom connector previously completed
   list/create/update operations against the same HTTPS MCP endpoint. README documents
   their setup and tool schemas. Invalid bearer-token HTTP 401 was verified from the
