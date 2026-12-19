@@ -38,7 +38,7 @@ The authenticated `POST /api/assistant/chat` route validates prompt type and lim
 
 **Recommended remediation:** Add a shared rate limiter (not an in-memory per-process counter when running multiple workers), enforce per-user limits and a sensible daily quota, return HTTP 429 on limit exhaustion, and log usage without storing secrets or unnecessary prompt content.
 
-**Status:** Open; code change recommended.
+**Status:** Implemented in the current branch; database-backed counters are shared across Gunicorn workers. Login: 10 attempts per IP per 15 minutes. Signup: 5 attempts per IP per hour. AI assistant: 10 requests per user per minute and 100 per rolling 24-hour window. Automated tests added; deployment verification still required.
 
 ### SEC-03 — Attachment validation does not inspect file signatures
 
@@ -50,7 +50,7 @@ Attachment validation checks sanitized filename extension, client-declared MIME 
 
 **Recommended remediation:** Verify file signatures for supported formats, consider malware scanning/quarantine where appropriate, and keep downloads as attachments with safe content-disposition and content-type headers. Preserve the current size limit and private-bucket controls.
 
-**Status:** Open; code change recommended.
+**Status:** Implemented in the current branch with basic signature checks for supported formats. This is format validation, not malware scanning; deployment verification still required.
 
 ### SEC-04 — Login and signup have no visible throttling
 
@@ -62,7 +62,7 @@ The reviewed login and signup routes do not implement account/IP throttling or p
 
 **Recommended remediation:** Add a shared rate limiter for login/signup, generic authentication errors, monitoring, and an appropriate recovery process. Avoid permanent account lockouts that could be abused to deny service.
 
-**Status:** Open; code change recommended.
+**Status:** Implemented together with SEC-02 using shared per-IP counters; deployment verification still required.
 
 ## Controls confirmed in source
 
@@ -86,7 +86,7 @@ On 2026-12-19, the project owner ran the full test suite on the EC2 deployment:
 - `GET /health`: **HTTP 200**, database reported connected.
 - Docker Compose status: PostgreSQL healthy, web healthy, MCP running.
 
-These results establish that the existing automated tests passed and the reported services were healthy at that time. They do not prove the absence of vulnerabilities or replace HTTPS, rate-limit, upload-signature, or live AWS permission testing.
+These results establish that the previous automated tests passed and the reported services were healthy at that time. The rate-limit and signature-validation changes committed after that run still require deployment and full-suite verification. They do not prove the absence of vulnerabilities or replace HTTPS or live AWS permission testing.
 
 ## Recommended order before final submission
 
