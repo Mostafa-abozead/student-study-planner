@@ -314,16 +314,18 @@ unauthenticated access, and cross-account task isolation.
 ## AI Agent and remote MCP tools (bonus branch)
 
 This branch includes a separate Model Context Protocol (MCP) service using the
-official Python MCP SDK and Streamable HTTP. The MCP service shares the existing
-PostgreSQL database but is not published to the host; it is reachable only on the
-internal Compose network. The web service and the MCP service use the same
-existing SQLAlchemy models and task validation rules.
+official Python MCP SDK and Streamable HTTP. The MCP service is not published to the host; it is reachable only through the
+internal Compose network and the HTTPS reverse proxy. Both the web task routes
+and MCP tools call the shared `app/task_service.py` application service layer.
+That layer centralizes input validation and user-scoped task ownership checks;
+MCP tools do not query or mutate SQLAlchemy models directly. The service layer
+uses the existing SQLAlchemy models and PostgreSQL persistence.
 
 ### Available MCP tools
 
-- `list_tasks(limit)`: lists only the authenticated student's tasks.
-- `create_task(...)`: validates and creates a task for the authenticated student.
-- `update_task(task_id, ...)`: updates only a task owned by the authenticated student.
+- **Read — `list_tasks(limit: integer = 20)`**: lists the authenticated student's tasks, ordered by due date; `limit` must be 1–100.
+- **Write — `create_task(title: string, course: string, due_date: string, description: string = "", priority: string = "Medium", status: string = "To Do")`**: validates and creates a task. The due date uses `YYYY-MM-DD`; priority is `Low | Medium | High`; status is `To Do | In Progress | Completed`.
+- **Write — `update_task(task_id: integer, title?: string, course?: string, due_date?: string, description?: string, priority?: string, status?: string)`**: updates only the specified task owned by the authenticated student. Omitted fields remain unchanged. The same validation and allowed values as `create_task` apply.
 
 ### Remote MCP endpoint and external clients
 
