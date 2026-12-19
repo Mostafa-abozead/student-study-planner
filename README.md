@@ -18,7 +18,7 @@ The current bonus deployment uses Docker Compose (`compose.yaml` + `compose.ec2.
 
 - The public site redirects HTTP to HTTPS. Caddy terminates TLS and proxies normal web routes to the Flask/Gunicorn service and `/mcp` to the internal MCP service. The web and MCP container ports and PostgreSQL are not directly published.
 - The domain `studyplanner-ai.duckdns.org` currently resolves to the replacement server's last confirmed public IPv4 address, `50.19.125.251`. The address is not confirmed as an Elastic IP and may change after an EC2 stop/start; update DNS and this table if it changes.
-- The HTTPS login endpoint, HTTP-to-HTTPS redirect, Secure session cookie, and invalid-token HTTP 401 response were checked on 2026-12-19. External Codex successfully exercised `list_tasks`, `create_task`, and `update_task`. Claude compatibility is not yet verified.
+- The HTTPS login endpoint, HTTP-to-HTTPS redirect, Secure session cookie, and invalid-token HTTP 401 response were checked on 2026-12-19. External Codex and Claude both successfully exercised all three MCP tools (`list_tasks`, `create_task`, and `update_task`) against the same HTTPS endpoint on 2026-12-19.
 - Older addresses elsewhere in the repository are retained only as historical deployment/evidence records and are not current live links.
 - The current bonus deployment's request paths are documented in [Bonus HTTPS and Remote MCP Architecture](docs/BONUS-MCP-ARCHITECTURE.md). The Milestone C AWS diagram remains a historical point-in-time infrastructure record and is intentionally unchanged.
 
