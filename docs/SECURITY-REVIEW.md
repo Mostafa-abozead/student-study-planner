@@ -38,7 +38,7 @@ The authenticated `POST /api/assistant/chat` route validates prompt type and lim
 
 **Recommended remediation:** Add a shared rate limiter (not an in-memory per-process counter when running multiple workers), enforce per-user limits and a sensible daily quota, return HTTP 429 on limit exhaustion, and log usage without storing secrets or unnecessary prompt content.
 
-**Status:** Implemented in the current branch; database-backed counters are shared across Gunicorn workers. Login: 10 attempts per IP per 15 minutes. Signup: 5 attempts per IP per hour. AI assistant: 10 requests per user per minute and 100 per rolling 24-hour window. Automated tests added; deployment verification still required.
+**Status:** Implemented in the current branch; database-backed counters are shared across Gunicorn workers. Login: 10 attempts per IP per 15 minutes. Signup: 5 attempts per IP per hour. AI assistant: 10 requests per user per minute and 100 per fixed 24-hour window. The counters are stored in PostgreSQL and shared across Gunicorn workers. The implementation is active in the deployed branch; dedicated rate-limit tests have now been added and await the next full test run.
 
 ### SEC-03 — Attachment validation does not inspect file signatures
 
@@ -86,15 +86,14 @@ On 2026-12-19, the project owner ran the full test suite on the EC2 deployment:
 - `GET /health`: **HTTP 200**, database reported connected.
 - Docker Compose status: PostgreSQL healthy, web healthy, MCP running.
 
-These results establish that the previous automated tests passed and the reported services were healthy at that time. The rate-limit and signature-validation changes committed after that run still require deployment and full-suite verification. They do not prove the absence of vulnerabilities or replace HTTPS or live AWS permission testing.
+The owner subsequently pulled the attachment-validation fixes, rebuilt the web image, and ran the full suite: **121 passed in 22.24s**. The owner also confirmed `web` and `db` healthy, MCP running, and `GET /health` returning HTTP 200 with the database connected. Five dedicated rate-limit tests were added after this 121-test run and still need to be executed on the deployment. These results do not prove the absence of vulnerabilities or replace HTTPS or live AWS permission testing.
 
 ## Recommended order before final submission
 
 1. Enable HTTPS and then set the session cookie's Secure flag.
-2. Add shared rate limiting to login/signup and the Gemini assistant endpoint.
-3. Add actual file-signature validation for attachments.
-4. Add tests for each remediation and rerun the full suite.
-5. Recheck AWS security-group rules, instance role permissions, S3 Block Public Access, and backup/restore evidence in the AWS console without exposing credentials.
+2. Run the newly added rate-limit tests and the full test suite on the deployment.
+3. Configure HTTPS, then enable the Secure session-cookie flag.
+4. Recheck AWS security-group rules, instance role permissions, S3 Block Public Access, and backup/restore evidence in the AWS console without exposing credentials.
 
 ## Review limitations
 
