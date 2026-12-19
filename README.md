@@ -330,8 +330,8 @@ The agent connects to the MCP service over Streamable HTTP, calls `list_tools()`
 the discovered MCP schemas into model tools, and executes model-selected tool
 calls through the MCP client. The provider/model are configurable with
 `GEMINI_API_KEY` and `GEMINI_MODEL`; the default model is `gemini-3.8-flash`.
-The API key is optional for the web application and is needed only to run the
-AI-agent CLI.
+The Gemini API key is optional for the rest of the web application, but it is
+required for both the website assistant and the AI-agent CLI.
 
 ### Authentication and isolation
 
