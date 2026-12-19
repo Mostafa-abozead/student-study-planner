@@ -8,6 +8,7 @@ import click
 from flask import Flask, render_template, request
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 from sqlalchemy import URL, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -20,6 +21,15 @@ def create_app(test_config=None):
     """Create and configure the Flask application."""
 
     app = Flask(__name__)
+
+    if os.environ.get("TRUST_PROXY", "false").lower() == "true":
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=1,
+            x_proto=1,
+            x_host=1,
+            x_port=1,
+        )
 
     database_url = os.environ.get("DATABASE_URL")
 
