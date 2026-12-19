@@ -11,7 +11,8 @@ from flask_wtf.csrf import CSRFProtect
 from sqlalchemy import URL, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .models import MCPAccessToken, User, db\nfrom .rate_limit import consume_rate_limit
+from .models import MCPAccessToken, User, db
+from .rate_limit import consume_rate_limit
 from .storage import attachment_request_limit
 
 
