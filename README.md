@@ -313,7 +313,7 @@ existing SQLAlchemy models and task validation rules.
 The MCP server requires an Authorization Bearer token. Tokens are generated with
 `flask --app run create-mcp-token --email student@example.com`, shown only once,
 stored as SHA-256 digests, expire after a configurable number of days (1–365),
-and can be revoked by setting their `revoked_at` timestamp in the database.
+and can be revoked with `flask --app run revoke-mcp-token --token-id 1`.
 Never put a token in Git, source code, screenshots, or chat messages.
 
 ### Run locally
@@ -323,10 +323,10 @@ Never put a token in Git, source code, screenshots, or chat messages.
 3. Create a token for an existing student:
    `docker compose exec web flask --app run create-mcp-token --email student@example.com`.
 4. Keep the displayed token private. Set it in the shell as `MCP_ACCESS_TOKEN`.
-5. Run the agent from the web container:
-   `docker compose exec web python agent_cli.py "Show my upcoming tasks"`.
+5. Run the agent from the web container, passing the token only to this command:
+   `docker compose exec -e MCP_ACCESS_TOKEN=YOUR_TOKEN web python agent_cli.py "Show my upcoming tasks"`.
 
-The agent connects to the MCP service, calls `list_tools()` at runtime, converts
+The agent connects to the MCP service over Streamable HTTP, calls `list_tools()` at runtime, converts
 the discovered MCP schemas into model tools, and executes model-selected tool
 calls through the MCP client. The provider/model are configurable with
 `OPENAI_API_KEY` and `OPENAI_MODEL`; the default model is `gpt-4o-mini`.

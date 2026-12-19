@@ -10,7 +10,7 @@ from app.validation import validate_task_form
 from .auth import BearerTokenMiddleware, authenticated_user_id
 
 flask_app = None
-mcp = FastMCP("Student Study Planner")
+mcp = FastMCP("Student Study Planner", host="0.0.0.0", stateless_http=True)
 
 def configure_flask_app(app):
     global flask_app
