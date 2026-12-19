@@ -1,0 +1,53 @@
+# Bonus Deployment Architecture — HTTPS, AI Assistant, and Remote MCP
+
+**Branch:** `bonus/ai-agent-mcp`  
+**Deployment URL:** https://studyplanner-ai.duckdns.org  
+**Status:** Updated 2026-12-19 from owner-provided deployment and integration-test results. This is the bonus deployment view; the Milestone C AWS diagram remains a historical point-in-time record and is intentionally unchanged.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    Student[Student browser]
+    Codex[External Codex client]
+    Domain[DuckDNS domain\nHTTPS / TLS]
+    Caddy[Caddy reverse proxy\nHTTP to HTTPS redirect\nLet's Encrypt certificate]
+    Web[Flask + Gunicorn web service\nLogin / task UI / Gemini assistant]
+    MCP[MCP service\nStreamable HTTP\nBearer-token authentication]
+    DB[(PostgreSQL)]
+    EBS[(Attached EBS data volume)]
+
+    Student -->|HTTPS| Domain
+    Codex -->|HTTPS + Bearer token| Domain
+    Domain --> Caddy
+    Caddy -->|/ and web routes| Web
+    Caddy -->|/mcp| MCP
+    Web -->|temporary user-scoped MCP token| MCP
+    Web -->|SQLAlchemy| DB
+    MCP -->|SQLAlchemy| DB
+    DB -->|persistent data directory| EBS
+```
+
+## Request paths
+
+- **Website:** browser → `https://studyplanner-ai.duckdns.org` → Caddy → Flask/Gunicorn.
+- **Website AI assistant:** authenticated browser request → Flask `POST /api/assistant/chat` → Gemini; the backend creates a temporary user-scoped MCP token and invokes MCP tools without exposing that token to browser JavaScript.
+- **External MCP client:** Codex → `https://studyplanner-ai.duckdns.org/mcp` → Caddy → MCP service. The client supplies a bearer token through its local secret/environment configuration.
+- **MCP tools:** `list_tasks`, `create_task`, and `update_task`. The MCP service derives the student identity from the validated token and scopes database operations to that user.
+- **Persistence:** web and MCP share PostgreSQL on the private Compose network. PostgreSQL and MCP are not published as direct host ports; Caddy is the public entry point on ports 80/443. PostgreSQL data is mounted from the attached EBS data volume.
+
+## Verified deployment behavior
+
+- HTTPS login endpoint returned HTTP 200.
+- HTTP requests redirect to HTTPS (HTTP 308).
+- Session cookie was observed with `Secure`, `HttpOnly`, and `SameSite=Lax`.
+- An invalid bearer token sent to `/mcp` was rejected with HTTP 401.
+- External Codex successfully used all three MCP tools: list, create, and update tasks.
+- Claude compatibility has not yet been independently tested.
+
+## Security notes and limits
+
+- Never commit, screenshot, or share bearer tokens, Gemini keys, database credentials, or the server's `.env`.
+- The MCP service is routed through the HTTPS reverse proxy; do not publish its internal container port or PostgreSQL port directly.
+- Caddy manages the public TLS certificate and HTTP-to-HTTPS redirect.
+- This diagram documents the bonus branch's current logical request paths. It is not an independent AWS inventory, penetration test, or proof of high availability.
