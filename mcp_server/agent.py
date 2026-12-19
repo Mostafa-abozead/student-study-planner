@@ -1,78 +1,118 @@
 import json
 
+from google import genai
+from google.genai import types
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
-from openai import AsyncOpenAI
 
 
-def _openai_tools(mcp_tools):
-    result = []
+def _gemini_tools(mcp_tools):
+    declarations = []
     for tool in mcp_tools:
         schema = tool.inputSchema or {"type": "object", "properties": {}}
-        result.append(
-            {
-                "type": "function",
-                "function": {
-                    "name": tool.name,
-                    "description": tool.description or tool.name,
-                    "parameters": schema,
-                },
-            }
+        declarations.append(
+            types.FunctionDeclaration(
+                name=tool.name,
+                description=tool.description or tool.name,
+                parameters_json_schema=schema,
+            )
         )
-    return result
+    return [types.Tool(function_declarations=declarations)] if declarations else []
 
 
-async def run_agent(prompt, token, server_url, api_key, model="gpt-4o-mini"):
-    """Discover MCP tools at runtime and let the model choose/call them."""
+def _tool_result_payload(tool_result):
+    structured = getattr(tool_result, "structuredContent", None)
+    if structured is not None:
+        return {"result": structured}
+
+    content = [
+        item.text if hasattr(item, "text") else str(item)
+        for item in (tool_result.content or [])
+    ]
+    payload = {"result": "\\n".join(content)}
+    if getattr(tool_result, "isError", False):
+        payload["error"] = True
+    return payload
+
+
+async def run_agent(prompt, token, server_url, api_key, model="gemini-3.8-flash"):
+    """Discover MCP tools at runtime and let Gemini choose and call them."""
     if not all((prompt, token, server_url, api_key)):
-        raise ValueError("Prompt, MCP token, server URL, and API key are required.")
+        raise ValueError("Prompt, MCP token, server URL, and Gemini API key are required.")
 
-    client = AsyncOpenAI(api_key=api_key)
+    client = genai.Client(api_key=api_key)
     headers = {"Authorization": f"Bearer {token}"}
 
-    async with streamablehttp_client(
-        server_url, headers=headers, timeout=30, sse_read_timeout=300
-    ) as (read_stream, write_stream, _session_id):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            discovered = await session.list_tools()
-            tools = _openai_tools(discovered.tools)
-            messages = [
-                {
-                    "role": "system",
-                    "content": (
+    try:
+        async with streamablehttp_client(
+            server_url, headers=headers, timeout=30, sse_read_timeout=300
+        ) as (read_stream, write_stream, _session_id):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                discovered = await session.list_tools()
+                available_tools = {tool.name: tool for tool in discovered.tools}
+                tools = _gemini_tools(discovered.tools)
+                contents = [
+                    types.Content(
+                        role="user",
+                        parts=[types.Part.from_text(text=prompt)],
+                    )
+                ]
+                config = types.GenerateContentConfig(
+                    system_instruction=(
                         "You are a study-planning assistant. Use the available "
                         "MCP tools when the user asks to read or change tasks. "
                         "Never invent task results. Confirm completed actions "
-                        "using the tool response."
+                        "using the tool response. Do not claim an action succeeded "
+                        "unless its tool call returned successfully."
                     ),
-                },
-                {"role": "user", "content": prompt},
-            ]
-
-            for _ in range(6):
-                response = await client.chat.completions.create(
-                    model=model,
-                    messages=messages,
                     tools=tools or None,
-                    tool_choice="auto" if tools else None,
+                    temperature=0.2,
                 )
-                message = response.choices[0].message
-                if not message.tool_calls:
-                    return message.content or ""
-                messages.append(message.model_dump(exclude_none=True))
-                for call in message.tool_calls:
-                    arguments = json.loads(call.function.arguments or "{}")
-                    tool_result = await session.call_tool(call.function.name, arguments)
-                    content = [
-                        item.text if hasattr(item, "text") else str(item)
-                        for item in (tool_result.content or [])
-                    ]
-                    messages.append(
-                        {
-                            "role": "tool",
-                            "tool_call_id": call.id,
-                            "content": "\n".join(content),
-                        }
+
+                for _ in range(6):
+                    response = await client.aio.models.generate_content(
+                        model=model,
+                        contents=contents,
+                        config=config,
                     )
-            return "I reached the tool-call limit. Please narrow the request."
+                    if not response.candidates:
+                        return response.text or "I couldn't generate a response. Please try again."
+
+                    model_content = response.candidates[0].content
+                    if model_content is None:
+                        return response.text or "I couldn't generate a response. Please try again."
+                    contents.append(model_content)
+
+                    function_calls = response.function_calls or []
+                    if not function_calls:
+                        return response.text or "I couldn't generate a text response. Please try again."
+
+                    for function_call in function_calls:
+                        name = function_call.name
+                        if name not in available_tools:
+                            result_payload = {"error": f"Unknown tool: {name}"}
+                        else:
+                            try:
+                                result = await session.call_tool(
+                                    name, dict(function_call.args or {})
+                                )
+                                result_payload = _tool_result_payload(result)
+                            except Exception as error:
+                                result_payload = {"error": str(error)}
+
+                        contents.append(
+                            types.Content(
+                                role="tool",
+                                parts=[
+                                    types.Part.from_function_response(
+                                        name=name,
+                                        response=result_payload,
+                                    )
+                                ],
+                            )
+                        )
+
+                return "I reached the tool-call limit. Please narrow the request."
+    finally:
+        await client.aio.aclose()
