@@ -340,6 +340,51 @@ stored as SHA-256 digests, expire after a configurable number of days (1–365),
 and can be revoked with `flask --app run revoke-mcp-token --token-id 1`.
 Never put a token in Git, source code, screenshots, or chat messages.
 
+### Connect Claude and Codex
+
+Create a separate, revocable MCP token for each external client from an authenticated
+student account. Run the command in the web container and copy the one-time output
+directly into that client's local secret store; never commit it or paste it into chat:
+
+```bash
+docker compose exec web flask --app run create-mcp-token --email student@example.com --name "Codex"
+docker compose exec web flask --app run create-mcp-token --email student@example.com --name "Claude"
+```
+
+**Codex CLI (remote MCP):**
+
+1. Store the token in the environment of the shell that will launch Codex. In
+   PowerShell, set `$env:STUDY_PLANNER_MCP_TOKEN` to the token value locally.
+   Do not include the value in screenshots or terminal transcripts.
+2. Add this server entry to `~/.codex/config.toml` (or merge it with the existing
+   configuration):
+
+   ```toml
+   [mcp_servers.study_planner]
+   url = "https://studyplanner-ai.duckdns.org/mcp"
+   bearer_token_env_var = "STUDY_PLANNER_MCP_TOKEN"
+   ```
+
+3. Restart Codex from the shell where the environment variable is set, then ask it
+   to list available MCP tools. Confirm that `list_tasks`, `create_task`, and
+   `update_task` are discovered.
+
+**Claude custom connector:**
+
+1. Open Claude Settings → Connectors → Add custom connector.
+2. Enter server URL: `https://studyplanner-ai.duckdns.org/mcp`.
+3. Choose API key authentication. Set the header to `Authorization` and the
+   value format to `Bearer <your token>` (the connector's API-key configuration
+   should add the Bearer prefix if its UI offers a separate Send as selector).
+4. Save/connect, then confirm that Claude can discover the three MCP tools.
+
+**Token safety and revocation:** Treat each token like a password. Use one token per
+client, keep it in that client's secret/environment configuration, and revoke the
+corresponding token record when a client is no longer needed. The token ID is shown
+when the token is created; revocation uses
+`flask --app run revoke-mcp-token --token-id <id>`. Never put real tokens in
+`config.toml`, Git, screenshots, issue reports, or chat.
+
 ### Run locally
 
 1. Add a Google Gemini API key to your untracked local `.env` as `GEMINI_API_KEY`.
