@@ -8,17 +8,19 @@ The project was moved to a replacement EC2 server. The currently configured publ
 
 | Item | Link |
 |---|---|
-| Application (task list) | [http://50.19.125.251/tasks](http://50.19.125.251/tasks) |
-| AI Assistant | [http://50.19.125.251/assistant](http://50.19.125.251/assistant) |
-| Base URL | [http://50.19.125.251](http://50.19.125.251) |
-| Health check | [http://50.19.125.251/health](http://50.19.125.251/health) |
+| Application (task list) | [https://studyplanner-ai.duckdns.org/tasks](https://studyplanner-ai.duckdns.org/tasks) |
+| AI Assistant | [https://studyplanner-ai.duckdns.org/assistant](https://studyplanner-ai.duckdns.org/assistant) |
+| Base URL | [https://studyplanner-ai.duckdns.org](https://studyplanner-ai.duckdns.org) |
+| Health check | [https://studyplanner-ai.duckdns.org/health](https://studyplanner-ai.duckdns.org/health) |
+| Remote MCP endpoint | [https://studyplanner-ai.duckdns.org/mcp](https://studyplanner-ai.duckdns.org/mcp) |
 
-The current deployment uses Docker Compose (`compose.yaml` + `compose.ec2.yaml`) on the replacement EC2 instance. Notes:
+The current bonus deployment uses Docker Compose (`compose.yaml` + `compose.ec2.yaml`) on the replacement EC2 instance, with Caddy as the public HTTPS reverse proxy. Notes:
 
-- The endpoint is **HTTP only** (TCP 80). The bonus branch adds email/password login and per-student task ownership; see the authentication section below.
-- The address `50.19.125.251` is the last confirmed public IPv4 address after the server move. Do not assume it is an Elastic IP: if the instance is stopped/started and no Elastic IP is associated, the public address can change. Update these links whenever the public address changes.
-- Older addresses elsewhere in the repository are retained only as historical deployment/evidence records and are not the current live links.
-- Evidence for the deployment is under `submission/milestone-b/`.
+- The public site redirects HTTP to HTTPS. Caddy terminates TLS and proxies normal web routes to the Flask/Gunicorn service and `/mcp` to the internal MCP service. The web and MCP container ports and PostgreSQL are not directly published.
+- The domain `studyplanner-ai.duckdns.org` currently resolves to the replacement server's last confirmed public IPv4 address, `50.19.125.251`. The address is not confirmed as an Elastic IP and may change after an EC2 stop/start; update DNS and this table if it changes.
+- The HTTPS login endpoint, HTTP-to-HTTPS redirect, Secure session cookie, and invalid-token HTTP 401 response were checked on 2026-12-19. External Codex successfully exercised `list_tasks`, `create_task`, and `update_task`. Claude compatibility is not yet verified.
+- Older addresses elsewhere in the repository are retained only as historical deployment/evidence records and are not current live links.
+- The current bonus deployment's request paths are documented in [Bonus HTTPS and Remote MCP Architecture](docs/BONUS-MCP-ARCHITECTURE.md). The Milestone C AWS diagram remains a historical point-in-time infrastructure record and is intentionally unchanged.
 
 **Submission status:** Milestone C team contributions are recorded in [Team Contribution Log](submission/milestone-c/CONTRIBUTIONS.md) and report Appendix B. On **2026-12-18**, the owner confirmed that all six members reviewed and approved the roster/shared-contribution summary, confirmed live-demonstration participation, and acknowledged team responsibility for submitted work and AI-assisted content. The report PDF was regenerated from the current Markdown after PR #1 was merged and committed to `main` by GitHub Actions; the 12-page A4 PDF passed text/content checks for Appendices B and C. Test outcomes remain based on existing captured evidence and the owner's prior execution confirmation; cleanup remains **NOT TESTED** in attached records and approval-gated. No per-member AI-use log or OpenCode model/version was recorded; add those details only if explicitly required by the course. The package is **READY FOR SUBMISSION**, provided the rubric does not separately require per-member AI attribution/model details or tested-cleanup evidence. See [Project status](PROJECT_STATUS.md).
 
@@ -62,7 +64,7 @@ See the [Milestone C as-built architecture diagram](submission/milestone-c/final
 
 ### Security boundaries and operational constraints
 
-- **Authentication and user isolation:** the bonus branch requires signed-in sessions and scopes task/attachment operations to the owning student; CSRF protection is enabled. The MCP tools independently scope operations to the authenticated bearer-token identity. The deployment is still **HTTP only**, and the session-cookie Secure flag must be enabled after HTTPS is configured. See the [Security Review](docs/SECURITY-REVIEW.md) for open findings and remediation priorities.
+- **Authentication and user isolation:** the bonus branch requires signed-in sessions and scopes task/attachment operations to the owning student; CSRF protection is enabled. The MCP tools independently scope operations to the authenticated bearer-token identity. The current deployment is served through Caddy over HTTPS, redirects HTTP to HTTPS, and sets the session cookie Secure flag. See the [Security Review](docs/SECURITY-REVIEW.md) for remaining findings and limitations.
 - **Public endpoint is HTTP only:** the deployed setup publishes `web` on TCP port 80 with `0.0.0.0/0` ingress and no HTTPS reverse proxy or load balancer is evidenced. Public IPv4 is dynamic after EC2 stop/start; no Elastic IP is evidenced.
 - **Database isolation:** PostgreSQL port 5432 is unpublished in Compose and has no Security Group ingress rule. The private subnet has no workload and no NAT Gateway; the lab session may end/reset the instance.
 - **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks only filename extension, client-declared MIME type, and size (not file magic bytes); re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
