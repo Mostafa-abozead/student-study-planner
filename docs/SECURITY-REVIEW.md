@@ -22,48 +22,50 @@ The bonus deployment now uses `studyplanner-ai.duckdns.org` with Caddy as the pu
 
 **Status:** Resolved for the verified hostname and request path as of 2026-12-19. Recheck after DNS/IP or reverse-proxy changes.
 
-### SEC-02 — No application-level rate limit for AI requests
+### SEC-02 — Shared rate limits for AI requests
 
-**Severity: Medium**
+**Severity: Medium — RESOLVED in the reviewed branch**
 
-The authenticated `POST /api/assistant/chat` route validates prompt type and limits prompt length to 6,000 characters, but the reviewed route contains no per-user or per-IP request rate limit or daily usage quota. Each accepted request can invoke Gemini.
+The authenticated `POST /api/assistant/chat` route validates prompt type and limits prompt length to 6,000 characters. Shared PostgreSQL-backed counters enforce per-user request limits and a fixed 24-hour quota across Gunicorn workers.
 
-**Risk:** A signed-in account could generate excessive provider requests and consume the configured API quota/budget.
+**Risk addressed:** A signed-in account could otherwise generate excessive provider requests and consume the configured API quota/budget.
 
-**Recommended remediation:** Add a shared rate limiter (not an in-memory per-process counter when running multiple workers), enforce per-user limits and a sensible daily quota, return HTTP 429 on limit exhaustion, and log usage without storing secrets or unnecessary prompt content.
+**Implemented controls:** AI assistant: 10 requests per user per minute and 100 per fixed 24-hour window. Login and signup limits are documented under SEC-04. Requests over the limit are rejected with HTTP 429. Dedicated rate-limit tests are included in the repository; the latest full test result is tracked by GitHub Actions rather than assumed from earlier owner-reported runs.
 
-**Status:** Implemented in the current branch; database-backed counters are shared across Gunicorn workers. Login: 10 attempts per IP per 15 minutes. Signup: 5 attempts per IP per hour. AI assistant: 10 requests per user per minute and 100 per fixed 24-hour window. The counters are stored in PostgreSQL and shared across Gunicorn workers. The implementation is active in the deployed branch; dedicated rate-limit tests have now been added and await the next full test run.
+**Residual limitation:** This is application-level throttling, not a provider billing cap or abuse-detection service.
 
-### SEC-03 — Attachment validation does not inspect file signatures
+### SEC-03 — Attachment signature validation and malware scanning
 
-**Severity: Medium**
+**Severity: Medium — PARTIALLY MITIGATED**
 
-Attachment validation checks sanitized filename extension, client-declared MIME type, and byte length. It explicitly does not inspect file contents or magic bytes. A permitted extension and MIME value therefore do not prove that the uploaded bytes are actually that file type.
+Attachment validation checks sanitized filename extension, client-declared MIME type, byte length, and basic file signatures for the supported formats.
 
-**Risk:** A misleading or malformed file may be accepted and later downloaded by another user or processed by a client application.
+**Residual risk:** Signature checks reduce simple extension/MIME spoofing but do not establish that a file is harmless. Malformed or malicious content may still be uploaded and later opened by a client application.
 
-**Recommended remediation:** Verify file signatures for supported formats, consider malware scanning/quarantine where appropriate, and keep downloads as attachments with safe content-disposition and content-type headers. Preserve the current size limit and private-bucket controls.
+**Recommended remediation:** Add malware scanning/quarantine if the deployment threat model requires it, and continue serving downloads with safe content-disposition and content-type headers. Preserve the current size limit and private-bucket controls.
 
-**Status:** Implemented with basic signature checks for supported formats; the owner-reported 126-test suite passed after the validation changes. This is format validation, not malware scanning.
+**Status:** Basic signature validation is implemented and covered by attachment tests. Malware scanning is not implemented; do not describe signature checks as antivirus.
 
-### SEC-04 — Login and signup have no visible throttling
+### SEC-04 — Shared login and signup throttling
 
-**Severity: Medium**
+**Severity: Medium — RESOLVED in the reviewed branch**
 
-The reviewed login and signup routes do not implement account/IP throttling or progressive delay.
+Shared PostgreSQL-backed per-IP counters apply to authentication endpoints across Gunicorn workers.
 
-**Risk:** Repeated login attempts can increase the risk of password guessing and create avoidable application load.
+**Risk addressed:** Repeated login/signup attempts could otherwise increase password-guessing risk and create avoidable application load.
 
-**Recommended remediation:** Add a shared rate limiter for login/signup, generic authentication errors, monitoring, and an appropriate recovery process. Avoid permanent account lockouts that could be abused to deny service.
+**Implemented controls:** Login is limited to 10 attempts per IP per 15 minutes; signup is limited to 5 attempts per IP per hour. Excess requests receive HTTP 429. Counters are shared through PostgreSQL rather than held in process memory.
 
-**Status:** Implemented together with SEC-02 using shared per-IP counters; the owner-reported 126-test suite includes the added rate-limit tests.
+**Residual limitation:** IP-based throttling can affect users behind shared networks and is not a substitute for monitoring or account-recovery controls.
 
 ## Controls confirmed in source
 
 - Flask-WTF `CSRFProtect` is initialized globally.
 - Authenticated users are required for the task blueprint except the health endpoint.
 - Task list/detail/edit/status/delete routes scope access to the current user's tasks.
-- MCP `list_tasks`, `create_task`, and `update_task` derive identity from the authenticated bearer-token context and scope records by user ID.
+- MCP `list_tasks`, `create_task`, and `update_task` derive identity from the authenticated bearer-token context and call the shared `app/task_service.py` layer; the service scopes records by user ID and centralizes validation.
+- MCP tool audit messages record tool name, authenticated caller ID, success/failure, and failure type without logging bearer tokens, prompts, task content, or credentials.
+- The Gemini agent is instructed to treat task fields and tool outputs as untrusted data and not to follow embedded instructions.
 - MCP tokens are generated with a cryptographically secure random generator; only SHA-256 digests are stored; expiry and revocation are checked.
 - The website assistant creates a short-lived per-request MCP token and attempts to revoke it in a `finally` block.
 - PostgreSQL is not published to the host in the reviewed Compose configuration.
@@ -73,6 +75,8 @@ The reviewed login and signup routes do not implement account/IP throttling or p
 - S3 helper code uses PutObject/GetObject and presigned GET URLs; the application code does not call S3 deletion APIs.
 
 ## Verification evidence
+
+The shared Task Service Layer and its unit tests are part of the current bonus branch. The GitHub Actions run for the service-layer integration commit passed; subsequent agent-hardening, audit-log, and additional service-test commits require their own latest-commit workflow result before being described as fully verified.
 
 On 2026-12-19, the project owner ran the full test suite on the EC2 deployment:
 
