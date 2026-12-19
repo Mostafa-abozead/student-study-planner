@@ -12,6 +12,7 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from werkzeug.security import check_password_hash, generate_password_hash
 
 PRIORITIES = ("Low", "Medium", "High")
 STATUSES = ("To Do", "In Progress", "Completed")
@@ -28,6 +29,22 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+class User(db.Model):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), nullable=False, unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    tasks: Mapped[list["Task"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+
 class Task(db.Model):
     __tablename__ = "tasks"
     __table_args__ = (
@@ -42,6 +59,9 @@ class Task(db.Model):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Nullable only to keep pre-authentication legacy rows safely unassigned.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    user: Mapped[User | None] = relationship(back_populates="tasks")
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     course: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
     description: Mapped[str | None] = mapped_column(Text)
