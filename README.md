@@ -60,12 +60,12 @@ Captured evidence (reviewed; no independent live AWS revalidation was performed 
 - A private S3 bucket (region `us-east-1`) with versioning enabled, Block Public Access all on, and object key `tasks/<task_id>/attachment`; the `web` container uses boto3's default credential provider chain (instance role, no static keys) for `PutObject`/`GetObject`/presigned GET URL generation.
 - The architecture/evidence captures describe the earlier Milestone C/Milestone B deployment and show historical public IPv4 addresses (`3.238.89.157`, `3.218.143.114`, and `3.218.105.179`). The replacement server's last confirmed address is `50.19.125.251`; the captured architecture details and historical addresses are not a live inventory of the replacement instance.
 
-See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot). Solid diagram elements are evidenced as deployed; dashed elements are conceptual/not-deployed, restored-state, or inferred relationships; undeployed services are explicitly marked not deployed.
+See the [Milestone C as-built architecture diagram](submission/milestone-c/final/Milestone-C-Architecture.png) and [editable DOT source](submission/milestone-c/final/Milestone-C-Architecture.dot) for the historical Milestone C infrastructure snapshot. The current bonus deployment has a separate [HTTPS and Remote MCP architecture](docs/BONUS-MCP-ARCHITECTURE.md).
 
 ### Security boundaries and operational constraints
 
 - **Authentication and user isolation:** the bonus branch requires signed-in sessions and scopes task/attachment operations to the owning student; CSRF protection is enabled. The MCP tools independently scope operations to the authenticated bearer-token identity. The current deployment is served through Caddy over HTTPS, redirects HTTP to HTTPS, and sets the session cookie Secure flag. See the [Security Review](docs/SECURITY-REVIEW.md) for remaining findings and limitations.
-- **Public endpoint is HTTP only:** the deployed setup publishes `web` on TCP port 80 with `0.0.0.0/0` ingress and no HTTPS reverse proxy or load balancer is evidenced. Public IPv4 is dynamic after EC2 stop/start; no Elastic IP is evidenced.
+- **Public endpoint:** the current bonus deployment uses Caddy for HTTPS on TCP 443 and redirects HTTP on TCP 80 to HTTPS. Only Caddy publishes host ports; web, MCP, and PostgreSQL remain internal. The EC2 public IPv4 is dynamic unless an Elastic IP is associated.
 - **Database isolation:** PostgreSQL port 5432 is unpublished in Compose and has no Security Group ingress rule. The private subnet has no workload and no NAT Gateway; the lab session may end/reset the instance.
 - **S3 protection:** the bucket is private with Block Public Access enabled, downloads use short-lived presigned GET URLs, and the application uses boto3's default credential chain (instance role) with no static keys. Attachment validation checks only filename extension, client-declared MIME type, and size (not file magic bytes); re-uploading overwrites the same key, and the application never deletes S3 objects or versions.
 - **Availability/operations:** this is a single-instance deployment with no high availability; `restart: unless-stopped` and Compose health checks cover container-level failures only, and no CloudWatch alarms are evidenced. Cleanup is an approval-gated plan, not an executed action in the records.
@@ -210,7 +210,7 @@ The following procedure matches the repository configuration and the captured as
    curl -i http://127.0.0.1/health
    ```
 
-6. Verify the public endpoint using the instance's **current** public IPv4 address: `http://<current-public-ip>/health`, `/tasks`, and (on this bonus branch) `/assistant`. The last confirmed address after the server move is [http://50.19.125.251](http://50.19.125.251); verify it in the EC2 console before relying on it because it may change if it is not an Elastic IP. Security Group should still allow only HTTP 80 publicly, restricted SSH, and no TCP 5432 from the internet.
+6. Verify the current bonus deployment at `https://studyplanner-ai.duckdns.org/health`, `/tasks`, and `/assistant`. Confirm HTTP redirects to HTTPS. The domain's last confirmed IPv4 target is `50.19.125.251`, but Elastic IP association is not verified. The Security Group must allow TCP 80/443 for Caddy and restricted SSH; do not expose TCP 8000, 8001, or 5432.
 
 For attachment upload, the EC2 instance role must permit the needed S3 operations on the bucket/key prefix (the observed `LabRole` allows application access; exact policy actions and an actual denied-action API call were not captured, though a policy-simulator `ImplicitDeny` result is recorded; the owner confirmed required IAM/security tests were successfully executed). See [IAM permission matrix](submission/milestone-c/evidence/03-r3-iam/MC-R3-06-permission-matrix.md).
 
@@ -246,8 +246,9 @@ Full resource cleanup (EC2 termination, EBS volume/snapshot deletion, versioned 
 
 ## 12. Documentation and submission links
 
-- **Current bonus-branch deployment:** [http://50.19.125.251](http://50.19.125.251) (last confirmed public IPv4; HTTP; may change if no Elastic IP is associated)
-- **Current AI Assistant:** [http://50.19.125.251/assistant](http://50.19.125.251/assistant)
+- **Current bonus-branch deployment:** [https://studyplanner-ai.duckdns.org](https://studyplanner-ai.duckdns.org) (HTTPS; currently points to `50.19.125.251`; may change if no Elastic IP is associated)
+- **Current AI Assistant:** [https://studyplanner-ai.duckdns.org/assistant](https://studyplanner-ai.duckdns.org/assistant)
+- **Remote MCP endpoint:** [https://studyplanner-ai.duckdns.org/mcp](https://studyplanner-ai.duckdns.org/mcp) (Bearer token required)
 - **Historical Milestone B deployment:** `http://3.218.105.179` (retained only in historical evidence; not the current server)
 - [Milestone C team contribution log](submission/milestone-c/CONTRIBUTIONS.md)
 - [Milestone C final technical report (Markdown)](submission/milestone-c/report/Milestone-C-Report.md) / [rendered PDF](submission/milestone-c/report/Milestone-C-Report.pdf)
@@ -317,6 +318,13 @@ existing SQLAlchemy models and task validation rules.
 - `list_tasks(limit)`: lists only the authenticated student's tasks.
 - `create_task(...)`: validates and creates a task for the authenticated student.
 - `update_task(task_id, ...)`: updates only a task owned by the authenticated student.
+
+### Remote MCP endpoint and external clients
+
+The deployed remote endpoint is `https://studyplanner-ai.duckdns.org/mcp` and uses Streamable HTTP over HTTPS. External clients must send a valid Bearer token in the Authorization header. Keep the token in the client's local secret/environment configuration; never paste it into this repository, screenshots, or chat.
+
+The Codex CLI integration has been tested against the live service. It successfully discovered and called all three tools: `list_tasks`, `create_task`, and `update_task`. An invalid bearer token was separately rejected with HTTP 401. Claude compatibility has not yet been independently tested.
+
 
 The MCP server requires an Authorization Bearer token. Tokens are generated with
 `flask --app run create-mcp-token --email student@example.com`, shown only once,
