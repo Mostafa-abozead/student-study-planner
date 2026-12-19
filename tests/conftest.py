@@ -1,3 +1,4 @@
+
 import pytest
 from sqlalchemy.pool import StaticPool
 
@@ -5,14 +6,9 @@ from app import create_app
 from app.models import Task, User, db
 
 
-
 @pytest.fixture
 def app():
-    """Application configured with an in-memory SQLite database.
-
-    SQLite is used only for fast, isolated tests. The application itself is
-    configured for PostgreSQL through DATABASE_URL.
-    """
+    """Create an isolated application for each test."""
     test_app = create_app(
         {
             "TESTING": True,
@@ -28,7 +24,10 @@ def app():
 
     with test_app.app_context():
         db.create_all()
-        yield test_app
+
+    yield test_app
+
+    with test_app.app_context():
         db.session.remove()
         db.drop_all()
 
@@ -36,15 +35,18 @@ def app():
 @pytest.fixture
 def client(app):
     test_client = app.test_client()
+
     with app.app_context():
         user = User(email="test-student@example.com")
         user.set_password("test-password-123")
         db.session.add(user)
         db.session.commit()
         user_id = user.id
+
     with test_client.session_transaction() as session:
         session["_user_id"] = str(user_id)
         session["_fresh"] = True
+
     return test_client
 
 
@@ -66,6 +68,7 @@ def create_task(client, app):
     def _create(**overrides):
         response = client.post("/tasks", data=task_payload(**overrides))
         assert response.status_code == 302
+
         with app.app_context():
             task = db.session.query(Task).order_by(Task.id.desc()).first()
             assert task is not None
