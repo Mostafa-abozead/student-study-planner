@@ -118,7 +118,12 @@ async def run_agent(prompt, token, server_url, api_key, model="gemini-3.8-flash"
                                 )
                                 result_payload = _tool_result_payload(result)
                             except Exception as error:
-                                result_payload = {"error": str(error)}
+                                result_payload = {
+                                    "error": (
+                                        "Tool call failed. "
+                                        f"Error type: {type(error).__name__}."
+                                    )
+                                }
 
                         contents.append(_function_response_content(name, result_payload))
 
