@@ -144,6 +144,18 @@ def create_app(test_config=None):
         click.echo(raw_token)
         click.echo(f"Expires in {expires_in_days} days. Token record ID: {token.id}")
 
+    @app.cli.command("revoke-mcp-token")
+    @click.option("--token-id", type=click.IntRange(1), required=True)
+    def revoke_mcp_token_command(token_id):
+        """Revoke an existing MCP token by its database record ID."""
+        token = db.session.get(MCPAccessToken, token_id)
+        if token is None:
+            raise click.ClickException("MCP token record was not found.")
+        if token.revoked_at is None:
+            token.revoked_at = datetime.now(timezone.utc)
+            db.session.commit()
+        click.echo(f"Revoked MCP token record {token_id}.")
+
     CSRFProtect(app)
 
     login_manager = LoginManager()
